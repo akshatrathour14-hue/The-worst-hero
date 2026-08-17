@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>THE WORST HERO</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 800px;
+            max-height: 600px;
+            background-color: #fff;
+            border: 4px solid #000;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            background-color: #fff;
+            display: block;
+        }
+
+        /* HUD Overlay */
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 14px;
+            color: #000;
+            background: #fff;
+            padding: 6px 10px;
+            border: 2px solid #000;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Dialogue Box */
+        #dialogue-box {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 700px;
+            background: #fff;
+            border: 4px solid #000;
+            padding: 12px;
+            color: #000;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            display: none;
+            z-index: 20;
+            box-shadow: 4px 4px 0px #000;
+        }
+
+        #dialogue-speaker {
+            font-weight: bold;
+            text-decoration: underline;
+            margin-bottom: 4px;
+        }
+
+        #dialogue-prompt {
+            font-size: 10px;
+            text-align: right;
+            margin-top: 6px;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Screens & Menus */
+        .modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            color: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 32px;
+            margin-bottom: 5px;
+            letter-spacing: -1px;
+        }
+
+        p.subtitle {
+            font-size: 14px;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 220px;
+        }
+
+        button {
+            background: #fff;
+            color: #000;
+            border: 3px solid #000;
+            padding: 10px 15px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0px #000;
+            transition: transform 0.1s;
+        }
+
+        button:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #000;
+        }
+
+        /* Shop & Quest Styling */
+        .shop-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            max-width: 400px;
+            margin: 15px 0;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid #000;
+            padding: 8px;
+            background: #fff;
+        }
+
+        /* Mobile Controls */
+        #mobile-controls {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            height: 140px;
+            display: none;
+            justify-content: space-between;
+            padding: 0 15px;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .dpad, .action-buttons {
+            pointer-events: auto;
+            position: relative;
+        }
+
+        .dpad {
+            width: 120px;
+            height: 120px;
+        }
+
+        .dpad-btn {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #fff;
+            border: 2px solid #000;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #btn-up { top: 0; left: 40px; }
+        #btn-down { bottom: 0; left: 40px; }
+        #btn-left { top: 40px; left: 0; }
+        #btn-right { top: 40px; right: 0; }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            margin-bottom: 10px;
+        }
+
+        .act-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #fff;
+            border: 3px solid #000;
+            font-weight: bold;
+            font-size: 10px;
+            box-shadow: 2px 2px 0px #000;
+        }
+
+        #top-bar-btns {
+            position: absolute;
+            top: 45px;
+            right: 10px;
+            z-index: 11;
+            display: flex;
+            gap: 5px;
+        }
+
+        .small-btn {
+            padding: 4px 8px;
+            font-size: 10px;
+            border: 2px solid #000;
+            background: #fff;
+        }
+
+        /* Random Banana Effect Overlay */
+        #banana-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            font-weight: bold;
+            background: #fff;
+            border: 4px solid #000;
+            padding: 10px 20px;
+            display: none;
+            z-index: 25;
+            box-shadow: 4px 4px 0px #000;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="400" height="300"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div>HP: <span id="hud-hp">██████████</span></div>
+        <div>STA: <span id="hud-sta">███████</span></div>
+        <div>COINS: <span id="hud-coins">0</span></div>
+        <div>WPN: <span id="hud-wpn">WOODEN SPOON</span></div>
+    </div>
+
+    <!-- Top Right Quick Buttons -->
+    <div id="top-bar-btns">
+        <button class="small-btn" id="btn-sound">SOUND: ON</button>
+        <button class="small-btn" id="btn-pause">PAUSE</button>
+    </div>
+
+    <!-- Dialogue System -->
+    <div id="dialogue-box">
+        <div id="dialogue-speaker">NPC</div>
+        <div id="dialogue-text">...</div>
+        <div id="dialogue-prompt">[E / TAP TO CONTINUE]</div>
+    </div>
+
+    <!-- Mobile Virtual Controls -->
+    <div id="mobile-controls">
+        <div class="dpad">
+            <div class="dpad-btn" id="btn-up">▲</div>
+            <div class="dpad-btn" id="btn-down">▼</div>
+            <div class="dpad-btn" id="btn-left">◄</div>
+            <div class="dpad-btn" id="btn-right">►</div>
+        </div>
+        <div class="action-buttons">
+            <button class="act-btn" id="btn-dash">DASH</button>
+            <button class="act-btn" id="btn-interact">INT</button>
+            <button class="act-btn" id="btn-attack">ATK</button>
+        </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="screen-start" class="modal">
+        <h1>THE WORST HERO</h1>
+        <p classsubtitle>“A hero nobody asked for.”</p>
+        <div class="btn-group">
+            <button id="btn-play">▶ START GAME</button>
+            <button id="btn-how">📖 HOW TO PLAY</button>
+            <button id="btn-load-main">💾 LOAD GAME</button>
+        </div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div id="screen-how" class="modal hidden">
+        <h2>HOW TO PLAY</h2>
+        <br>
+        <p><strong>WASD / ARROWS</strong> - Move</p>
+        <p><strong>SPACE</strong> - Attack</p>
+        <p><strong>E</strong> - Interact / Talk / Shop</p>
+        <p><strong>SHIFT</strong> - Dash</p>
+        <br>
+        <p><em>Mobile: Use touch buttons on screen.</em></p>
+        <br>
+        <button id="btn-how-back">BACK</button>
+    </div>
+
+    <!-- Pause / Settings Menu -->
+    <div id="screen-pause" class="modal hidden">
+        <h2>GAME PAUSED</h2>
+        <br>
+        <div class="btn-group">
+            <button id="btn-resume">RESUME</button>
+            <button id="btn-quests">QUESTS</button>
+            <button id="btn-save">SAVE GAME</button>
+            <button id="btn-reset">RESET SAVE</button>
+            <button id="btn-quit">MAIN MENU</button>
+        </div>
+    </div>
+
+    <!-- Shop Menu -->
+    <div id="screen-shop" class="modal hidden">
+        <h2>VILLAGE SHOP</h2>
+        <p id="shop-keeper-dialogue" style="font-size:12px; margin-top:5px;">"Everything is overpriced."</p>
+        <div class="shop-items" id="shop-list"></div>
+        <button id="btn-shop-close">LEAVE SHOP</button>
+    </div>
+
+    <!-- Quest Panel -->
+    <div id="screen-quests" class="modal hidden">
+        <h2>QUEST LOG</h2>
+        <div id="quest-list" style="margin: 15px 0; text-align: left; width: 80%;"></div>
+        <button id="btn-quest-close">CLOSE</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="screen-gameover" class="modal hidden">
+        <h1>YOU DIED</h1>
+        <p>Even for the worst hero, this was disappointing.</p>
+        <br>
+        <button id="btn-respawn">RESPAWN</button>
+    </div>
+
+    <!-- Ending / Victory Screen -->
+    <div id="screen-victory" class="modal hidden">
+        <h1 style="font-size: 24px;">VILLAGE SAVED</h1>
+        <p style="margin-top: 15px;">You are officially the hero.</p>
+        <p style="margin-top: 10px; opacity: 0.7;">But unfortunately...</p>
+        <p style="margin-top: 10px;">You are still terrible at everything else.</p>
+        <br><br>
+        <h2>THE WORST HERO</h2>
+        <p>THE END</p>
+        <br>
+        <button id="btn-replay">REPLAY GAME</button>
+    </div>
+
+    <!-- Random Funny Event Overlay -->
+    <div id="banana-overlay">SLIPPED ON A BANANA PEEL! 🍌</div>
+</div>
+
+<script>
+/**
+ * THE WORST HERO - Full Monochrome Pixel-Art RPG Game
+ */
+
+// --- AUDIO ENGINE (Web Audio API) ---
+const AudioEngine = {
+    ctx: null,
+    enabled: true,
+
+    init() {
+        if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+        }
+    },
+
+    playTone(freq, type, duration, vol = 0.1) {
+        if (!this.enabled) return;
+        this.init();
+        try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+    },
+
+    playNoise(duration, vol = 0.1) {
+        if (!this.enabled) return;
+        this.init();
+        try {
+            const bufferSize = this.ctx.sampleRate * duration;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+            noise.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start();
+        } catch(e) {}
+    },
+
+    sfxAttack() { this.playTone(150, 'sawtooth', 0.1, 0.15); },
+    sfxHit() { this.playNoise(0.15, 0.2); },
+    sfxCoin() { 
+        this.playTone(800, 'sine', 0.08, 0.1); 
+        setTimeout(() => this.playTone(1200, 'sine', 0.1, 0.1), 80);
+    },
+    sfxDash() { this.playTone(100, 'triangle', 0.15, 0.1); },
+    sfxBlip() { this.playTone(400, 'square', 0.03, 0.03); },
+    sfxVictory() {
+        [300, 400, 500, 700].forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 'square', 0.2, 0.15), i * 120);
+        });
+    },
+    sfxScream() {
+        this.playTone(100, 'sawtooth', 0.4, 0.25);
+    }
+};
+
+// --- GAME CONFIG & STATE ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+const STATE = {
+    START: 'START',
+    PLAYING: 'PLAYING',
+    DIALOGUE: 'DIALOGUE',
+    SHOP: 'SHOP',
+    QUESTS: 'QUESTS',
+    PAUSE: 'PAUSE',
+    GAMEOVER: 'GAMEOVER',
+    VICTORY: 'VICTORY'
+};
+
+let gameState = STATE.START;
+
+// Input system
+const keys = {};
+const touchInput = { up: false, down: false, left: false, right: false, attack: false, interact: false, dash: false };
+
+// Screen shake & FX
+let screenShake = 0;
+let particles = [];
+let damageNumbers = [];
+
+// World Maps
+const MAPS = {
+    VILLAGE: { name: "VILLAGE", width: 600, height: 400 },
+    FOREST: { name: "FOREST", width: 700, height: 500 },
+    DUNGEON: { name: "DUNGEON", width: 600, height: 400 },
+    SECRET: { name: "SECRET ROOM", width: 300, height: 300 },
+    BOSS: { name: "BOSS ARENA", width: 400, height: 400 }
+};
+
+let currentMap = MAPS.VILLAGE;
+
+// Weapons database
+const WEAPONS = {
+    SPOON: { name: 'WOODEN SPOON', dmg: 1, range: 20, cost: 0 },
+    STICK: { name: 'WOODEN STICK', dmg: 2, range: 22, cost: 10 },
+    SWORD: { name: 'RUSTY SWORD', dmg: 4, range: 25, cost: 25 },
+    BIG_SPOON: { name: 'BIG SPOON', dmg: 7, range: 30, cost: 50 },
+    LEGENDARY: { name: 'LEGENDARY SPOON 3000', dmg: 15, range: 35, cost: 100 },
+    SECRET: { name: 'SECRET SPOON', dmg: 20, range: 40, cost: 0 }
+};
+
+// Player Object
+const player = {
+    x: 100,
+    y: 100,
+    w: 12,
+    h: 16,
+    speed: 1.8,
+    hp: 10,
+    maxHp: 10,
+    stamina: 7,
+    maxStamina: 7,
+    coins: 0,
+    level: 1,
+    weapon: WEAPONS.SPOON,
+    facing: 'down',
+    isAttacking: false,
+    attackTimer: 0,
+    isDashing: false,
+    dashTimer: 0,
+    invulnTimer: 0,
+    wellCount: 0,
+    
+    reset() {
+        this.x = 100;
+        this.y = 100;
+        this.hp = 10;
+        this.stamina = 7;
+        this.coins = 0;
+        this.level = 1;
+        this.weapon = WEAPONS.SPOON;
+        this.wellCount = 0;
+    }
+};
+
+// Quests System State
+const quests = [
+    { id: 1, desc: "Collect 10 Coins", reward: "5 Coins", done: false, target: 10 },
+    { id: 2, desc: "Defeat 3 Angry Chickens", reward: "Wooden Stick", count: 0, target: 3, done: false },
+    { id: 3, desc: "Enter the Dungeon", reward: "Unlock Boss Fight", done: false }
+];
+
+// Dialogue System State
+const dialogueState = {
+    queue: [],
+    currentText: "",
+    fullText: "",
+    speaker: "",
+    charIndex: 0,
+    timer: 0,
+    onComplete: null
+};
+
+// World Entities
+let npcs = [];
+let enemies = [];
+let obstacles = [];
+let items = [];
+let doors = [];
+
+// Special Boss Variable
+let bossEntity = null;
+
+// --- INITIALIZATION & EVENT LISTENERS ---
+function init() {
+    setupInputListeners();
+    setupMobileControls();
+    setupUIEvents();
+    checkMobileDevice();
+    loadMap(MAPS.VILLAGE);
+    requestAnimationFrame(gameLoop);
+}
+
+function checkMobileDevice() {
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        document.getElementById('mobile-controls').style.display = 'flex';
+    }
+}
+
+function setupInputListeners() {
+    window.addEventListener('keydown', e => {
+        keys[e.key.toLowerCase()] = true;
+        if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
+        
+        if (gameState === STATE.PLAYING) {
+            if (e.key.toLowerCase() === 'e') handleInteract();
+            if (e.key === ' ') handleAttack();
+            if (e.key === 'Shift') handleDash();
+        } else if (gameState === STATE.DIALOGUE && (e.key.toLowerCase() === 'e' || e.key === ' ')) {
+            advanceDialogue();
+        }
+    });
+
+    window.addEventListener('keyup', e => {
+        keys[e.key.toLowerCase()] = false;
+    });
+}
+
+function setupMobileControls() {
+    const bindBtn = (id, keyName) => {
+        const el = document.getElementById(id);
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); touchInput[keyName] = true; });
+        el.addEventListener('touchend', (e) => { e.preventDefault(); touchInput[keyName] = false; });
+    };
+
+    bindBtn('btn-up', 'up');
+    bindBtn('btn-down', 'down');
+    bindBtn('btn-left', 'left');
+    bindBtn('btn-right', 'right');
+
+    document.getElementById('btn-attack').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (gameState === STATE.PLAYING) handleAttack();
+        else if (gameState === STATE.DIALOGUE) advanceDialogue();
+    });
+
+    document.getElementById('btn-interact').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (gameState === STATE.PLAYING) handleInteract();
+        else if (gameState === STATE.DIALOGUE) advanceDialogue();
+    });
+
+    document.getElementById('btn-dash').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (gameState === STATE.PLAYING) handleDash();
+    });
+
+    document.getElementById('dialogue-box').addEventListener('click', () => {
+        if (gameState === STATE.DIALOGUE) advanceDialogue();
+    });
+}
+
+function setupUIEvents() {
+    document.getElementById('btn-play').onclick = () => { setGameState(STATE.PLAYING); };
+    document.getElementById('btn-how').onclick = () => { showModal('screen-how'); };
+    document.getElementById('btn-how-back').onclick = () => { hideModal('screen-how'); };
+    document.getElementById('btn-pause').onclick = () => { togglePause(); };
+    document.getElementById('btn-resume').onclick = () => { setGameState(STATE.PLAYING); hideModal('screen-pause'); };
+    document.getElementById('btn-quests').onclick = () => { renderQuests(); showModal('screen-quests'); };
+    document.getElementById('btn-quest-close').onclick = () => { hideModal('screen-quests'); };
+    document.getElementById('btn-shop-close').onclick = () => { hideModal('screen-shop'); setGameState(STATE.PLAYING); };
+    document.getElementById('btn-save').onclick = () => { saveGame(); alert("Game Saved!"); };
+    document.getElementById('btn-load-main').onclick = () => { if (loadGame()) setGameState(STATE.PLAYING); else alert("No save found!"); };
+    document.getElementById('btn-reset').onclick = () => { resetSave(); alert("Save wiped."); location.reload(); };
+    document.getElementById('btn-quit').onclick = () => { hideModal('screen-pause'); setGameState(STATE.START); };
+    document.getElementById('btn-respawn').onclick = () => {
+        player.hp = player.maxHp;
+        loadMap(MAPS.VILLAGE);
+        hideModal('screen-gameover');
+        setGameState(STATE.PLAYING);
+    };
+    document.getElementById('btn-replay').onclick = () => {
+        player.reset();
+        loadMap(MAPS.VILLAGE);
+        hideModal('screen-victory');
+        setGameState(STATE.START);
+    };
+
+    const soundBtn = document.getElementById('btn-sound');
+    soundBtn.onclick = () => {
+        AudioEngine.enabled = !AudioEngine.enabled;
+        soundBtn.innerText = `SOUND: ${AudioEngine.enabled ? 'ON' : 'OFF'}`;
+    };
+}
+
+function setGameState(newState) {
+    gameState = newState;
+    document.getElementById('screen-start').classList.add('hidden');
+    if (newState === STATE.START) document.getElementById('screen-start').classList.remove('hidden');
+}
+
+function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function togglePause() {
+    if (gameState === STATE.PLAYING) {
+        setGameState(STATE.PAUSE);
+        showModal('screen-pause');
+    } else if (gameState === STATE.PAUSE) {
+        hideModal('screen-pause');
+        setGameState(STATE.PLAYING);
+    }
+}
+
+// --- MAP & SCENE LOADING ---
+function loadMap(map, targetX = null, targetY = null) {
+    currentMap = map;
+    obstacles = [];
+    npcs = [];
+    enemies = [];
+    items = [];
+    doors = [];
+    bossEntity = null;
+
+    if (targetX !== null) player.x = targetX;
+    if (targetY !== null) player.y = targetY;
+
+    // Quest 3 trigger check
+    if (map === MAPS.DUNGEON && !quests[2].done) {
+        quests[2].done = true;
+    }
+
+    if (map === MAPS.VILLAGE) {
+        if (!targetX) { player.x = 280; player.y = 200; }
+        // Boundary walls
+        addWall(-10, -10, map.width + 20, 10);
+        addWall(-10, map.height, map.width + 20, 10);
+        addWall(-10, -10, 10, map.height + 20);
+        addWall(map.width, -10, 10, map.height + 20);
+
+        // Houses & Objects
+        addObstacle(40, 40, 80, 60, "PLAYER HOUSE");
+        addObstacle(160, 40, 90, 60, "SHOP");
+        addObstacle(450, 40, 100, 70, "DUNGEON ENTRANCE");
+        addObstacle(300, 250, 30, 30, "WELL");
+
+        // NPCs
+        npcs.push({ x: 100, y: 120, w: 12, h: 16, name: "OLD MAN", type: "OLD_MAN" });
+        npcs.push({ x: 200, y: 120, w: 12, h: 16, name: "SHOPKEEPER", type: "SHOPKEEPER" });
+        npcs.push({ x: 400, y: 200, w: 12, h: 16, name: "QUEST GUY", type: "QUEST_NPC" });
+        npcs.push({ x: 120, y: 300, w: 12, h: 12, name: "VILLAGE CHICKEN", type: "VILLAGE_CHICKEN", isEnemy: false });
+
+        // Exit to Forest (Right boundary)
+        doors.push({ x: map.width - 15, y: 180, w: 20, h: 60, targetMap: MAPS.FOREST, tx: 30, ty: 220 });
+        // Door to Dungeon
+        doors.push({ x: 490, y: 110, w: 20, h: 10, targetMap: MAPS.DUNGEON, tx: 290, ty: 350 });
+
+    } else if (map === MAPS.FOREST) {
+        if (!targetX) { player.x = 40; player.y = 220; }
+        // Wall bounds
+        addWall(-10, -10, map.width + 20, 10);
+        addWall(-10, map.height, map.width + 20, 10);
+        addWall(-10, -10, 10, map.height + 20);
+
+        // Forest Trees
+        for (let i = 0; i < 12; i++) {
+            addObstacle(100 + (i * 45) % 500, 50 + (i * 70) % 350, 24, 24, "TREE");
+        }
+        // Talking Rock
+        npcs.push({ x: 250, y: 380, w: 16, h: 16, name: "ROCK", type: "ROCK" });
+
+        // Enemies
+        enemies.push(createEnemy('CHICKEN', 200, 150));
+        enemies.push(createEnemy('CHICKEN', 400, 100));
+        enemies.push(createEnemy('POTATO', 300, 280));
+        enemies.push(createEnemy('SKELETON', 500, 200));
+
+        // Loose coins
+        items.push({ x: 150, y: 100, type: 'COIN', value: 2 });
+        items.push({ x: 450, y: 320, type: 'COIN', value: 3 });
+
+        // Exit back to Village
+        doors.push({ x: -10, y: 180, w: 20, h: 60, targetMap: MAPS.VILLAGE, tx: map.width - 30, ty: 200 });
+        // Secret path to Secret Room
+        doors.push({ x: 680, y: 450, w: 30, h: 30, targetMap: MAPS.SECRET, tx: 140, ty: 250 });
+
+    } else if (map === MAPS.SECRET) {
+        if (!targetX) { player.x = 140; player.y = 250; }
+        addWall(-10, -10, map.width + 20, 10);
+        addWall(-10, map.height, map.width + 20, 10);
+        addWall(-10, -10, 10, map.height + 20);
+        addWall(map.width, -10, 10, map.height + 20);
+
+        npcs.push({ x: 140, y: 80, w: 20, h: 16, name: "MYSTERIOUS CHEST", type: "SECRET_CHEST", opened: false });
+        doors.push({ x: 130, y: 285, w: 40, h: 20, targetMap: MAPS.FOREST, tx: 650, ty: 420 });
+
+    } else if (map === MAPS.DUNGEON) {
+        if (!targetX) { player.x = 290; player.y = 350; }
+        addWall(-10, -10, map.width + 20, 10);
+        addWall(-10, map.height, map.width + 20, 10);
+        addWall(-10, -10, 10, map.height + 20);
+        addWall(map.width, -10, 10, map.height + 20);
+
+        // Dungeon Walls forming rooms
+        addObstacle(0, 280, 220, 10);
+        addObstacle(360, 280, 240, 10);
+        addObstacle(200, 140, 10, 140);
+
+        // Dungeon Enemies
+        enemies.push(createEnemy('POTATO', 100, 320));
+        enemies.push(createEnemy('SKELETON', 100, 100));
+        enemies.push(createEnemy('CHICKEN', 450, 180));
+
+        // Boss Door trigger
+        doors.push({ x: 280, y: 0, w: 40, h: 15, targetMap: MAPS.BOSS, tx: 190, ty: 320 });
+        // Exit back to village
+        doors.push({ x: 280, y: 385, w: 40, h: 20, targetMap: MAPS.VILLAGE, tx: 490, ty: 140 });
+
+    } else if (map === MAPS.BOSS) {
+        if (!targetX) { player.x = 190; player.y = 320; }
+        addWall(-10, -10, map.width + 20, 10);
+        addWall(-10, map.height, map.width + 20, 10);
+        addWall(-10, -10, 10, map.height + 20);
+        addWall(map.width, -10, 10, map.height + 20);
+
+        // Spawn Boss
+        bossEntity = {
+            x: 180, y: 80, w: 32, h: 32,
+            name: "THE VILLAGE CHICKEN",
+            hp: 80, maxHp: 80,
+            speed: 1.1,
+            phase: 1,
+            attackTimer: 0,
+            state: 'idle',
+            telegraph: 0,
+            isBoss: true
+        };
+        enemies.push(bossEntity);
+    }
+}
+
+function addWall(x, y, w, h) { obstacles.push({ x, y, w, h, type: "WALL" }); }
+function addObstacle(x, y, w, h, type) { obstacles.push({ x, y, w, h, type }); }
+
+function createEnemy(type, x, y) {
+    if (type === 'CHICKEN') {
+        return { x, y, w: 12, h: 12, hp: 4, maxHp: 4, speed: 1.6, type: 'CHICKEN', name: 'ANGRY CHICKEN', dmg: 1 };
+    } else if (type === 'POTATO') {
+        return { x, y, w: 16, h: 16, hp: 12, maxHp: 12, speed: 0.6, type: 'POTATO', name: 'WALKING POTATO', dmg: 2 };
+    } else if (type === 'SKELETON') {
+        return { x, y, w: 14, h: 18, hp: 6, maxHp: 6, speed: 1.2, type: 'SKELETON', name: 'SCARED SKELETON', dmg: 1, speakTimer: 0 };
+    }
+}
+
+// --- DIALOGUE SYSTEM ---
+function startDialogue(speaker, textArray, onComplete = null) {
+    dialogueState.queue = Array.isArray(textArray) ? [...textArray] : [textArray];
+    dialogueState.speaker = speaker;
+    dialogueState.onComplete = onComplete;
+    setGameState(STATE.DIALOGUE);
+    document.getElementById('dialogue-box').style.display = 'block';
+    nextDialogueSentence();
+}
+
+function nextDialogueSentence() {
+    if (dialogueState.queue.length === 0) {
+        document.getElementById('dialogue-box').style.display = 'none';
+        setGameState(STATE.PLAYING);
+        if (dialogueState.onComplete) dialogueState.onComplete();
+        return;
+    }
+    const nextItem = dialogueState.queue.shift();
+    if (typeof nextItem === 'object') {
+        dialogueState.speaker = nextItem.speaker;
+        dialogueState.fullText = nextItem.text;
+    } else {
+        dialogueState.fullText = nextItem;
+    }
+    dialogueState.currentText = "";
+    dialogueState.charIndex = 0;
+    document.getElementById('dialogue-speaker').innerText = dialogueState.speaker;
+    document.getElementById('dialogue-text').innerText = "";
+}
+
+function advanceDialogue() {
+    if (dialogueState.charIndex < dialogueState.fullText.length) {
+        dialogueState.currentText = dialogueState.fullText;
+        dialogueState.charIndex = dialogueState.fullText.length;
+        document.getElementById('dialogue-text').innerText = dialogueState.currentText;
+    } else {
+        nextDialogueSentence();
+    }
+}
+
+function updateDialogueTypewriter() {
+    if (gameState !== STATE.DIALOGUE) return;
+    if (dialogueState.charIndex < dialogueState.fullText.length) {
+        dialogueState.timer++;
+        if (dialogueState.timer % 2 === 0) {
+            dialogueState.currentText += dialogueState.fullText[dialogueState.charIndex];
+            dialogueState.charIndex++;
+            document.getElementById('dialogue-text').innerText = dialogueState.currentText;
+            AudioEngine.sfxBlip();
+        }
+    }
+}
+
+// --- INTERACTION HANDLING ---
+function handleInteract() {
+    // Check NPC interaction
+    for (let npc of npcs) {
+        if (getDist(player, npc) < 30) {
+            triggerNPCInteraction(npc);
+            return;
+        }
+    }
+
+    // Check Obstacle Interaction
+    for (let obs of obstacles) {
+        if (getDist(player, obs) < 35) {
+            if (obs.type === "WELL") {
+                player.wellCount++;
+                if (player.wellCount === 1) startDialogue("WELL", "It's just a well.");
+                else if (player.wellCount === 2) startDialogue("WELL", "I said it's just a well.");
+                else startDialogue("WELL", "STOP.");
+                return;
+            }
+        }
+    }
+}
+
+function triggerNPCInteraction(npc) {
+    if (npc.type === "OLD MAN") {
+        startDialogue("OLD MAN", [
+            "Hero! Save our village!",
+            { speaker: "PLAYER", text: "What do I get?" },
+            { speaker: "OLD MAN", text: "Five coins." },
+            { speaker: "PLAYER", text: "Good luck, old man." }
+        ]);
+    } else if (npc.type === "SHOPKEEPER") {
+        openShop();
+    } else if (npc.type === "QUEST_NPC") {
+        startDialogue("QUEST GUY", "Check your Quest Log in the Pause Menu to earn shiny useless rewards!");
+    } else if (npc.type === "VILLAGE_CHICKEN") {
+        startDialogue("CHICKEN", "Buk buk... (It looks at you with contempt)");
+    } else if (npc.type === "ROCK") {
+        startDialogue("ROCK", "...");
+    } else if (npc.type === "SECRET_CHEST") {
+        if (!npc.opened) {
+            npc.opened = true;
+            player.weapon = WEAPONS.SECRET;
+            startDialogue("SECRET CHEST", [
+                "YOU FOUND THE SECRET SPOON!",
+                { speaker: "GAME", text: "Why does this spoon exist?" }
+            ]);
+        } else {
+            startDialogue("SECRET CHEST", "The chest is empty. It smells like old soup.");
+        }
+    }
+}
+
+// --- SHOP SYSTEM ---
+function openShop() {
+    setGameState(STATE.SHOP);
+    const shopList = document.getElementById('shop-list');
+    shopList.innerHTML = '';
+
+    const itemsForSale = [
+        { name: "HEALTH POTION", cost: 5, action: () => buyPotion() },
+        { name: WEAPONS.STICK.name, cost: WEAPONS.STICK.cost, weapon: WEAPONS.STICK },
+        { name: WEAPONS.SWORD.name, cost: WEAPONS.SWORD.cost, weapon: WEAPONS.SWORD },
+        { name: WEAPONS.BIG_SPOON.name, cost: WEAPONS.BIG_SPOON.cost, weapon: WEAPONS.BIG_SPOON },
+        { name: WEAPONS.LEGENDARY.name, cost: WEAPONS.LEGENDARY.cost, weapon: WEAPONS.LEGENDARY }
+    ];
+
+    itemsForSale.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'shop-item';
+        div.innerHTML = `<span>${item.name}</span> <span>${item.cost} Coins</span>`;
+        const btn = document.createElement('button');
+        btn.innerText = "BUY";
+        btn.onclick = () => {
+            if (player.coins >= item.cost) {
+                player.coins -= item.cost;
+                AudioEngine.sfxCoin();
+                if (item.action) item.action();
+                else if (item.weapon) player.weapon = item.weapon;
+                openShop(); // Refresh UI
+            } else {
+                alert("You are too poor!");
+            }
+        };
+        div.appendChild(btn);
+        shopList.appendChild(div);
+    });
+
+    const quotes = ["Everything is overpriced.", "Don't ask where I got the sword.", "Please buy something."];
+    document.getElementById('shop-keeper-dialogue').innerText = `"${quotes[Math.floor(Math.random() * quotes.length)]}"`;
+    showModal('screen-shop');
+}
+
+function buyPotion() {
+    player.hp = Math.min(player.maxHp, player.hp + 5);
+}
+
+// --- COMBAT & ATTACK ---
+function handleAttack() {
+    if (player.isAttacking) return;
+    player.isAttacking = true;
+    player.attackTimer = 10;
+    AudioEngine.sfxAttack();
+
+    // Hitbox calculation based on facing
+    let atkBox = { x: player.x, y: player.y, w: player.weapon.range, h: player.weapon.range };
+    if (player.facing === 'left') atkBox.x -= player.weapon.range;
+    if (player.facing === 'right') atkBox.x += player.w;
+    if (player.facing === 'up') atkBox.y -= player.weapon.range;
+    if (player.facing === 'down') atkBox.y += player.h;
+
+    // Check hit on enemies
+    enemies.forEach(enemy => {
+        if (checkRectOverlap(atkBox, enemy)) {
+            damageEnemy(enemy, player.weapon.dmg);
+        }
+    });
+
+    // Check hit on Village Chicken NPC
+    npcs.forEach(npc => {
+        if (npc.type === "VILLAGE_CHICKEN" && checkRectOverlap(atkBox, npc)) {
+            // Turn NPC into aggressive enemy!
+            npcs = npcs.filter(n => n !== npc);
+            const angryVillageChicken = {
+                x: npc.x, y: npc.y, w: 16, h: 16, hp: 20, maxHp: 20,
+                speed: 2.2, type: 'CHICKEN', name: 'VILLAGE CHICKEN', dmg: 2
+            };
+            enemies.push(angryVillageChicken);
+            spawnParticles(npc.x, npc.y, 10);
+            startDialogue("VILLAGE CHICKEN", "YOU HAVE AWOKEN THE DEMON!");
+        }
+    });
+}
+
+function damageEnemy(enemy, dmg) {
+    enemy.hp -= dmg;
+    AudioEngine.sfxHit();
+    screenShake = 6;
+    spawnParticles(enemy.x, enemy.y, 6);
+    damageNumbers.push({ x: enemy.x, y: enemy.y - 10, val: dmg, timer: 20 });
+
+// Knockback
+    if (player.facing === 'left') enemy.x -= 12;
+    if (player.facing === 'right') enemy.x += 12;
+    if (player.facing === 'up') enemy.y -= 12;
+    if (player.facing === 'down') enemy.y += 12;
+
+    if (enemy.hp <= 0) {
+        // Enemy Defeated
+        if (enemy.name === 'ANGRY CHICKEN') {
+            quests[1].count = (quests[1].count || 0) + 1;
+            if (quests[1].count >= quests[1].target && !quests[1].done) {
+                quests[1].done = true;
+                player.weapon = WEAPONS.STICK;
+            }
+        }
+
+        if (enemy.name === 'VILLAGE CHICKEN' && !enemy.isBoss) {
+            AudioEngine.sfxVictory();
+            startDialogue("SYSTEM", "You have defeated the strongest creature in the village.");
+        }
+
+        if (enemy.isBoss) {
+            if (enemy.phase === 1) {
+                enemy.phase = 2;
+                enemy.hp = 100;
+                enemy.maxHp = 100;
+                enemy.name = "THE ABSOLUTE CHICKEN";
+                enemy.speed = 2.5;
+                startDialogue("BOSS", ["BUK BUK!", { speaker: "PLAYER", text: "Bro what?" }]);
+                return;
+            } else {
+                // Defeated Boss
+                setGameState(STATE.VICTORY);
+                showModal('screen-victory');
+                AudioEngine.sfxVictory();
+                return;
+            }
+        }
+
+        // Drop coins
+        items.push({ x: enemy.x, y: enemy.y, type: 'COIN', value: Math.floor(Math.random() * 3) + 1 });
+        enemies = enemies.filter(e => e !== enemy);
+    }
+}
+
+function handleDash() {
+    if (player.isDashing || player.stamina < 2) return;
+    player.isDashing = true;
+    player.dashTimer = 8;
+    player.stamina -= 2;
+    AudioEngine.sfxDash();
+}
+
+// --- UPDATE LOOP ---
+function update() {
+    if (gameState !== STATE.PLAYING && gameState !== STATE.DIALOGUE) return;
+
+    updateDialogueTypewriter();
+
+    if (gameState === STATE.PLAYING) {
+        updatePlayer();
+        updateEnemies();
+        updateItems();
+        updateDoors();
+        updateParticles();
+
+        // Random Funny Events Trigger (Very rare)
+        if (Math.random() < 0.0003) {
+            triggerRandomEvent();
+        }
+    }
+}
+
+function updatePlayer() {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys['w'] || keys['arrowup'] || touchInput.up) { dy -= 1; player.facing = 'up'; }
+    if (keys['s'] || keys['arrowdown'] || touchInput.down) { dy += 1; player.facing = 'down'; }
+    if (keys['a'] || keys['arrowleft'] || touchInput.left) { dx -= 1; player.facing = 'left'; }
+    if (keys['d'] || keys['arrowright'] || touchInput.right) { dx += 1; player.facing = 'right'; }
+
+    // Normalize diagonal speed
+    if (dx !== 0 && dy !== 0) {
+        dx *= 0.707;
+        dy *= 0.707;
+    }
+
+    let speed = player.speed;
+    if (player.isDashing) {
+        speed *= 2.5;
+        player.dashTimer--;
+        if (player.dashTimer <= 0) player.isDashing = false;
+    }
+
+    // Move & Collision
+    let newX = player.x + dx * speed;
+    let newY = player.y + dy * speed;
+
+    if (!checkObstacleCollision(newX, player.y, player.w, player.h)) player.x = newX;
+    if (!checkObstacleCollision(player.x, newY, player.w, player.h)) player.y = newY;
+
+    // Stamina recovery
+    if (!player.isDashing && player.stamina < player.maxStamina && Math.random() < 0.03) {
+        player.stamina++;
+    }
+
+    // Timers
+    if (player.isAttacking) {
+        player.attackTimer--;
+        if (player.attackTimer <= 0) player.isAttacking = false;
+    }
+    if (player.invulnTimer > 0) player.invulnTimer--;
+
+    // Quest 1 check
+    if (player.coins >= 10 && !quests[0].done) {
+        quests[0].done = true;
+        player.coins += 5;
+    }
+
+    // Update HUD
+    document.getElementById('hud-hp').innerText = '█'.repeat(Math.max(0, player.hp)) + '░'.repeat(Math.max(0, player.maxHp - player.hp));
+    document.getElementById('hud-sta').innerText = '█'.repeat(Math.max(0, player.stamina)) + '░'.repeat(Math.max(0, player.maxStamina - player.stamina));
+    document.getElementById('hud-coins').innerText = player.coins;
+    document.getElementById('hud-wpn').innerText = player.weapon.name;
+}
+
+function updateEnemies() {
+    enemies.forEach(enemy => {
+        // Boss Behavior
+        if (enemy.isBoss) {
+            updateBoss(enemy);
+            return;
+        }
+
+        // Skeleton Behavior (Runs away)
+        if (enemy.type === 'SKELETON') {
+            let dist = getDist(enemy, player);
+            if (dist < 80) {
+                // Run opposite direction
+                let angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+                enemy.x += Math.cos(angle) * enemy.speed;
+                enemy.y += Math.sin(angle) * enemy.speed;
+
+                enemy.speakTimer = (enemy.speakTimer || 0) + 1;
+                if (enemy.speakTimer % 120 === 0) {
+                    damageNumbers.push({ x: enemy.x - 20, y: enemy.y - 15, val: "AAAAAA!", timer: 30, textOnly: true });
+                }
+            }
+            return;
+        }
+
+        // Standard Chasing Enemy
+        let dist = getDist(enemy, player);
+        if (dist < 150) {
+            let angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+            let nextX = enemy.x + Math.cos(angle) * enemy.speed;
+            let nextY = enemy.y + Math.sin(angle) * enemy.speed;
+
+            if (!checkObstacleCollision(nextX, enemy.y, enemy.w, enemy.h)) enemy.x = nextX;
+            if (!checkObstacleCollision(enemy.x, nextY, enemy.w, enemy.h)) enemy.y = nextY;
+        }
+
+        // Hit Player
+        if (checkRectOverlap(enemy, player) && player.invulnTimer <= 0) {
+            player.hp -= enemy.dmg || 1;
+            player.invulnTimer = 30;
+            screenShake = 8;
+            AudioEngine.sfxHit();
+            if (player.hp <= 0) {
+                setGameState(STATE.GAMEOVER);
+                showModal('screen-gameover');
+            }
+        }
+    });
+}
+
+function updateBoss(boss) {
+    boss.attackTimer++;
+    let dist = getDist(boss, player);
+
+    if (boss.attackTimer > 100) {
+        boss.attackTimer = 0;
+        boss.telegraph = 30; // Telegraph attack warning
+        AudioEngine.sfxScream();
+    }
+
+    if (boss.telegraph > 0) {
+        boss.telegraph--;
+        if (boss.telegraph === 0) {
+            // Charge / Attack Player
+            let angle = Math.atan2(player.y - boss.y, player.x - boss.x);
+            boss.x += Math.cos(angle) * 60;
+            boss.y += Math.sin(angle) * 60;
+            spawnParticles(boss.x, boss.y, 15);
+        }
+    } else {
+        // Normal Move
+        if (dist > 30) {
+            let angle = Math.atan2(player.y - boss.y, player.x - boss.x);
+            boss.x += Math.cos(angle) * boss.speed;
+            boss.y += Math.sin(angle) * boss.speed;
+        }
+    }
+
+    // Boss hit player
+    if (checkRectOverlap(boss, player) && player.invulnTimer <= 0) {
+        player.hp -= (boss.phase === 1 ? 2 : 4);
+        player.invulnTimer = 30;
+        screenShake = 12;
+        AudioEngine.sfxHit();
+        if (player.hp <= 0) {
+            setGameState(STATE.GAMEOVER);
+            showModal('screen-gameover');
+        }
+    }
+}
+
+function updateItems() {
+    items.forEach((item, index) => {
+        if (checkRectOverlap(player, { x: item.x, y: item.y, w: 10, h: 10 })) {
+            if (item.type === 'COIN') {
+                player.coins += item.value;
+                AudioEngine.sfxCoin();
+            }
+            items.splice(index, 1);
+        }
+    });
+}
+
+function updateDoors() {
+    doors.forEach(door => {
+        if (checkRectOverlap(player, door)) {
+            loadMap(door.targetMap, door.tx, door.ty);
+        }
+    });
+}
+
+function triggerRandomEvent() {
+    const banana = document.getElementById('banana-overlay');
+    banana.style.display = 'block';
+    screenShake = 10;
+    AudioEngine.sfxHit();
+    setTimeout(() => { banana.style.display = 'none'; }, 1500);
+}
+
+// --- PHYSICS & COLLISION HELPERS ---
+function checkObstacleCollision(x, y, w, h) {
+    for (let obs of obstacles) {
+        if (checkRectOverlap({ x, y, w, h }, obs)) return true;
+    }
+    return false;
+}
+
+function checkRectOverlap(r1, r2) {
+    return !(r1.x + r1.w < r2.x ||
+             r1.x > r2.x + r2.w ||
+             r1.y + r1.h < r2.y ||
+             r1.y > r2.y + r2.h);
+}
+
+function getDist(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function spawnParticles(x, y, count) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 4,
+            vy: (Math.random() - 0.5) * 4,
+            life: 15
+        });
+    }
+}
+
+function updateParticles() {
+    particles.forEach((p, i) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+    });
+
+    damageNumbers.forEach((d, i) => {
+        d.y -= 0.5;
+        d.timer--;
+        if (d.timer <= 0) damageNumbers.splice(i, 1);
+    });
+}
+
+// --- RENDER ENGINE ---
+function draw() {
+    // Clear canvas
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+
+    // Camera follow player with bounds
+    let camX = Math.max(0, Math.min(player.x - canvas.width / 2, currentMap.width - canvas.width));
+    let camY = Math.max(0, Math.min(player.y - canvas.height / 2, currentMap.height - canvas.height));
+
+    // Screen shake offset
+    if (screenShake > 0) {
+        camX += (Math.random() - 0.5) * screenShake;
+        camY += (Math.random() - 0.5) * screenShake;
+        screenShake *= 0.85;
+        if (screenShake < 0.5) screenShake = 0;
+    }
+
+    ctx.translate(-Math.floor(camX), -Math.floor(camY));
+
+    // Draw Obstacles & Buildings
+    ctx.fillStyle = "#000";
+    obstacles.forEach(obs => {
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+        if (obs.type !== "WALL") {
+            ctx.fillStyle = "#fff";
+            ctx.font = "8px monospace";
+            ctx.fillText(obs.type, obs.x + 2, obs.y + 10);
+            ctx.fillStyle = "#000";
+        }
+    });
+
+    // Draw Doors / Map Transitions
+    ctx.strokeStyle = "#000";
+    doors.forEach(door => {
+        ctx.strokeRect(door.x, door.y, door.w, door.h);
+    });
+
+    // Draw Items
+    items.forEach(item => {
+        if (item.type === 'COIN') {
+            ctx.fillStyle = "#000";
+            ctx.beginPath();
+            ctx.arc(item.x + 4, item.y + 4, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    });
+
+    // Draw NPCs
+    npcs.forEach(npc => {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(npc.x, npc.y, npc.w, npc.h);
+        ctx.font = "8px monospace";
+        ctx.fillText(npc.name, npc.x - 5, npc.y - 4);
+    });
+
+    // Draw Enemies
+    enemies.forEach(enemy => {
+        ctx.fillStyle = "#000";
+        if (enemy.isBoss && enemy.telegraph > 0) {
+            // Flash red/black telegraphing
+            if (Math.floor(Date.now() / 100) % 2 === 0) ctx.fillStyle = "#fff";
+        }
+        ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
+
+        // Enemy Health Bar
+        if (enemy.hp < enemy.maxHp) {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(enemy.x, enemy.y - 6, enemy.w, 3);
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(enemy.x + 1, enemy.y - 5, (enemy.w - 2) * (enemy.hp / enemy.maxHp), 1);
+        }
+    });
+
+    // Draw Player
+    if (player.invulnTimer % 4 < 2) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+
+        // Player Eyes
+        ctx.fillStyle = "#fff";
+        if (player.facing === 'down') {
+            ctx.fillRect(player.x + 2, player.y + 4, 2, 2);
+            ctx.fillRect(player.x + 8, player.y + 4, 2, 2);
+        } else if (player.facing === 'left') {
+            ctx.fillRect(player.x + 2, player.y + 4, 2, 2);
+        } else if (player.facing === 'right') {
+            ctx.fillRect(player.x + 8, player.y + 4, 2, 2);
+        }
+    }
+
+    // Draw Player Weapon Swing
+    if (player.isAttacking) {
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (player.facing === 'right') ctx.arc(player.x + player.w, player.y + 8, 15, -Math.PI/4, Math.PI/4);
+        if (player.facing === 'left') ctx.arc(player.x, player.y + 8, 15, 3*Math.PI/4, 5*Math.PI/4);
+        if (player.facing === 'up') ctx.arc(player.x + 6, player.y, 15, 5*Math.PI/4, 7*Math.PI/4);
+        if (player.facing === 'down') ctx.arc(player.x + 6, player.y + player.h, 15, Math.PI/4, 3*Math.PI/4);
+        ctx.stroke();
+    }
+
+    // Draw Particles
+    ctx.fillStyle = "#000";
+    particles.forEach(p => {
+        ctx.fillRect(p.x, p.y, 2, 2);
+    });
+
+    // Draw Floating Damage Text
+    damageNumbers.forEach(d => {
+        ctx.font = "bold 10px monospace";
+        ctx.fillStyle = "#000";
+        ctx.fillText(d.textOnly ? d.val : `-${d.val}`, d.x, d.y);
+    });
+
+    ctx.restore();
+}
+
+// --- GAME LOOP ---
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// --- SAVE / LOAD SYSTEM ---
+function saveGame() {
+    const saveData = {
+        coins: player.coins,
+        weapon: player.weapon,
+        hp: player.hp,
+        level: player.level,
+        quests: quests,
+        currentMapName: currentMap.name
+    };
+    localStorage.setItem('worst_hero_save', JSON.stringify(saveData));
+}
+
+function loadGame() {
+    const data = localStorage.getItem('worst_hero_save');
+    if (!data) return false;
+    const saveData = JSON.parse(data);
+    player.coins = saveData.coins;
+    player.weapon = saveData.weapon;
+    player.hp = saveData.hp;
+    player.level = saveData.level;
+    if (saveData.quests) {
+        saveData.quests.forEach((q, i) => { if (quests[i]) Object.assign(quests[i], q); });
+    }
+    loadMap(MAPS[saveData.currentMapName] || MAPS.VILLAGE);
+    return true;
+}
+
+function resetSave() {
+    localStorage.removeItem('worst_hero_save');
+}
+
+function renderQuests() {
+    const list = document.getElementById('quest-list');
+    list.innerHTML = '';
+    quests.forEach(q => {
+        const div = document.createElement('div');
+        div.style.marginBottom = "8px";
+        div.innerHTML = `[${q.done ? '✓' : ' '}] <strong>Quest ${q.id}:</strong> ${q.desc} <br><small>Reward: ${q.reward}</small>`;
+        list.appendChild(div);
+    });
+}
+
+// Start Game Engine
+window.onload = init;
+</script>
+</body>
+</html>    
