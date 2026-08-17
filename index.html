@@ -1,1500 +1,1509 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>THE WORST HERO</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-            margin: 0;
-            padding: 0;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>THE CHAOS HERO</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #111;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+    }
+    #gameContainer {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+    }
+    canvas {
+      display: block;
+      background: #222;
+      box-shadow: 0 0 20px rgba(0,0,0,0.8);
+    }
 
-        body, html {
-            width: 100%;
-            height: 100%;
-            background-color: #000;
-            color: #fff;
-            font-family: 'Courier New', Courier, monospace;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+    /* UI OVERLAYS */
+    .ui-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+    }
+    .interactive {
+      pointer-events: auto;
+    }
 
-        #game-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            max-width: 800px;
-            max-height: 600px;
-            background-color: #fff;
-            border: 4px solid #000;
-            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
-            display: flex;
-            flex-direction: column;
-        }
+    /* MODAL PANELS */
+    .modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(20, 24, 38, 0.95);
+      border: 4px solid #ffcb2e;
+      border-radius: 16px;
+      padding: 20px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 15px rgba(255, 203, 46, 0.3);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      color: #fff;
+      z-index: 100;
+    }
+    .modal.active {
+      display: flex;
+      pointer-events: auto;
+    }
+    .modal-title {
+      font-size: 24px;
+      font-weight: bold;
+      color: #ffcb2e;
+      text-align: center;
+      text-shadow: 2px 2px 0 #000;
+      border-bottom: 2px solid #333;
+      padding-bottom: 8px;
+    }
+    .btn {
+      background: linear-gradient(180deg, #ff9d00, #e65c00);
+      border: 2px solid #fff;
+      border-radius: 10px;
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      text-shadow: 1px 1px 0 #000;
+      box-shadow: 0 4px 0 #993d00;
+      transition: all 0.1s ease;
+      text-align: center;
+    }
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #993d00;
+    }
+    .btn-secondary {
+      background: linear-gradient(180deg, #4b6cb7, #182848);
+      box-shadow: 0 4px 0 #101c33;
+    }
+    .btn-secondary:active {
+      box-shadow: 0 1px 0 #101c33;
+    }
+    .btn-danger {
+      background: linear-gradient(180deg, #e52d27, #b31217);
+      box-shadow: 0 4px 0 #730b0e;
+    }
 
-        canvas {
-            width: 100%;
-            height: 100%;
-            image-rendering: pixelated;
-            background-color: #fff;
-            display: block;
-        }
+    /* DIALOGUE BOX */
+    #dialogueBox {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 600px;
+      background: rgba(15, 18, 30, 0.95);
+      border: 3px solid #4bc0c8;
+      border-radius: 12px;
+      padding: 15px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.8);
+      z-index: 90;
+      pointer-events: auto;
+    }
+    #dialogueSpeaker {
+      font-weight: bold;
+      font-size: 18px;
+      color: #ffcb2e;
+    }
+    #dialogueText {
+      font-size: 15px;
+      line-height: 1.4;
+      color: #e0e0e0;
+    }
 
-        /* HUD Overlay */
-        #hud {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            right: 10px;
-            display: flex;
-            justify-content: space-between;
-            font-weight: bold;
-            font-size: 14px;
-            color: #000;
-            background: #fff;
-            padding: 6px 10px;
-            border: 2px solid #000;
-            pointer-events: none;
-            z-index: 10;
-        }
+    /* SHOP & INVENTORY ITEMS */
+    .shop-grid, .inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .item-card {
+      background: rgba(255,255,255,0.08);
+      border: 2px solid #444;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+    .item-card.equipped {
+      border-color: #2ecc71;
+      background: rgba(46, 204, 113, 0.15);
+    }
+    .item-title {
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .item-price {
+      font-size: 12px;
+      color: #ffcb2e;
+    }
 
-        /* Dialogue Box */
-        #dialogue-box {
-            position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 90%;
-            max-width: 700px;
-            background: #fff;
-            border: 4px solid #000;
-            padding: 12px;
-            color: #000;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 14px;
-            display: none;
-            z-index: 20;
-            box-shadow: 4px 4px 0px #000;
-        }
+    /* VIRTUAL CONTROLS FOR MOBILE */
+    #touchControls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none; /* Auto enabled on mobile */
+      z-index: 50;
+    }
+    .touch-btn {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      background: rgba(255, 255, 255, 0.25);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      font-size: 14px;
+      color: #fff;
+      pointer-events: auto;
+      touch-action: manipulation;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .touch-btn:active {
+      background: rgba(255, 203, 46, 0.6);
+    }
+    #joystickZone {
+      position: absolute;
+      bottom: 30px;
+      left: 30px;
+      width: 120px;
+      height: 120px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joystickKnob {
+      position: absolute;
+      top: 35px;
+      left: 35px;
+      width: 50px;
+      height: 50px;
+      background: rgba(255, 203, 46, 0.8);
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+    #btnAttack { bottom: 40px; right: 30px; width: 70px; height: 70px; background: rgba(231, 76, 60, 0.6); }
+    #btnDash { bottom: 120px; right: 40px; background: rgba(52, 152, 219, 0.6); }
+    #btnInteract { bottom: 50px; right: 115px; background: rgba(46, 204, 113, 0.6); }
 
-        #dialogue-speaker {
-            font-weight: bold;
-            text-decoration: underline;
-            margin-bottom: 4px;
-        }
-
-        #dialogue-prompt {
-            font-size: 10px;
-            text-align: right;
-            margin-top: 6px;
-            animation: blink 1s infinite;
-        }
-
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-
-        /* Screens & Menus */
-        .modal {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(255, 255, 255, 0.95);
-            color: #000;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 30;
-            padding: 20px;
-            text-align: center;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        h1 {
-            font-size: 32px;
-            margin-bottom: 5px;
-            letter-spacing: -1px;
-        }
-
-        p.subtitle {
-            font-size: 14px;
-            margin-bottom: 20px;
-            font-style: italic;
-        }
-
-        .btn-group {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            width: 220px;
-        }
-
-        button {
-            background: #fff;
-            color: #000;
-            border: 3px solid #000;
-            padding: 10px 15px;
-            font-family: 'Courier New', Courier, monospace;
-            font-weight: bold;
-            font-size: 14px;
-            cursor: pointer;
-            box-shadow: 3px 3px 0px #000;
-            transition: transform 0.1s;
-        }
-
-        button:active {
-            transform: translate(2px, 2px);
-            box-shadow: 1px 1px 0px #000;
-        }
-
-        /* Shop & Quest Styling */
-        .shop-items {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            width: 100%;
-            max-width: 400px;
-            margin: 15px 0;
-            max-height: 250px;
-            overflow-y: auto;
-        }
-
-        .shop-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border: 2px solid #000;
-            padding: 8px;
-            background: #fff;
-        }
-
-        /* Mobile Controls */
-        #mobile-controls {
-            position: absolute;
-            bottom: 10px;
-            left: 0;
-            right: 0;
-            height: 140px;
-            display: none;
-            justify-content: space-between;
-            padding: 0 15px;
-            pointer-events: none;
-            z-index: 15;
-        }
-
-        .dpad, .action-buttons {
-            pointer-events: auto;
-            position: relative;
-        }
-
-        .dpad {
-            width: 120px;
-            height: 120px;
-        }
-
-        .dpad-btn {
-            position: absolute;
-            width: 40px;
-            height: 40px;
-            background: #fff;
-            border: 2px solid #000;
-            font-weight: bold;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        #btn-up { top: 0; left: 40px; }
-        #btn-down { bottom: 0; left: 40px; }
-        #btn-left { top: 40px; left: 0; }
-        #btn-right { top: 40px; right: 0; }
-
-        .action-buttons {
-            display: flex;
-            gap: 10px;
-            align-items: flex-end;
-            margin-bottom: 10px;
-        }
-
-        .act-btn {
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background: #fff;
-            border: 3px solid #000;
-            font-weight: bold;
-            font-size: 10px;
-            box-shadow: 2px 2px 0px #000;
-        }
-
-        #top-bar-btns {
-            position: absolute;
-            top: 45px;
-            right: 10px;
-            z-index: 11;
-            display: flex;
-            gap: 5px;
-        }
-
-        .small-btn {
-            padding: 4px 8px;
-            font-size: 10px;
-            border: 2px solid #000;
-            background: #fff;
-        }
-
-        /* Random Banana Effect Overlay */
-        #banana-overlay {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 24px;
-            font-weight: bold;
-            background: #fff;
-            border: 4px solid #000;
-            padding: 10px 20px;
-            display: none;
-            z-index: 25;
-            box-shadow: 4px 4px 0px #000;
-        }
-    </style>
+    /* WATERMARK FOOTER */
+    .watermark {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      color: rgba(255, 255, 255, 0.7);
+      text-shadow: 1px 1px 2px #000;
+      pointer-events: none;
+      z-index: 101;
+    }
+  </style>
 </head>
 <body>
 
-<div id="game-container">
-    <canvas id="gameCanvas" width="400" height="300"></canvas>
+<div id="gameContainer">
+  <canvas id="gameCanvas"></canvas>
 
-    <!-- HUD -->
-    <div id="hud">
-        <div>HP: <span id="hud-hp">██████████</span></div>
-        <div>STA: <span id="hud-sta">███████</span></div>
-        <div>COINS: <span id="hud-coins">0</span></div>
-        <div>WPN: <span id="hud-wpn">WOODEN SPOON</span></div>
+  <!-- DIALOGUE OVERLAY -->
+  <div id="dialogueBox">
+    <div id="dialogueSpeaker">NPC Name</div>
+    <div id="dialogueText">Hello hero!</div>
+    <div style="align-self: flex-end; margin-top: 5px;">
+      <button class="btn" id="btnNextDialogue" style="padding: 4px 12px; font-size: 12px;">Next [E]</button>
     </div>
+  </div>
 
-    <!-- Top Right Quick Buttons -->
-    <div id="top-bar-btns">
-        <button class="small-btn" id="btn-sound">SOUND: ON</button>
-        <button class="small-btn" id="btn-pause">PAUSE</button>
+  <!-- SHOP MODAL -->
+  <div class="modal" id="shopModal">
+    <div class="modal-title">🏪 CHAOS SHOP</div>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span>Your Coins: <strong id="shopCoins" style="color:#ffcb2e;">0</strong> 🟡</span>
+      <button class="btn btn-secondary" onclick="closeModal('shopModal')" style="padding:4px 10px;">Close</button>
     </div>
+    <div class="shop-grid" id="shopItems"></div>
+  </div>
 
-    <!-- Dialogue System -->
-    <div id="dialogue-box">
-        <div id="dialogue-speaker">NPC</div>
-        <div id="dialogue-text">...</div>
-        <div id="dialogue-prompt">[E / TAP TO CONTINUE]</div>
+  <!-- INVENTORY MODAL -->
+  <div class="modal" id="inventoryModal">
+    <div class="modal-title">🎒 INVENTORY</div>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span>Equipped Gear & Items</span>
+      <button class="btn btn-secondary" onclick="closeModal('inventoryModal')" style="padding:4px 10px;">Close</button>
     </div>
+    <div class="inventory-grid" id="inventoryItems"></div>
+  </div>
 
-    <!-- Mobile Virtual Controls -->
-    <div id="mobile-controls">
-        <div class="dpad">
-            <div class="dpad-btn" id="btn-up">▲</div>
-            <div class="dpad-btn" id="btn-down">▼</div>
-            <div class="dpad-btn" id="btn-left">◄</div>
-            <div class="dpad-btn" id="btn-right">►</div>
-        </div>
-        <div class="action-buttons">
-            <button class="act-btn" id="btn-dash">DASH</button>
-            <button class="act-btn" id="btn-interact">INT</button>
-            <button class="act-btn" id="btn-attack">ATK</button>
-        </div>
+  <!-- QUESTS MODAL -->
+  <div class="modal" id="questModal">
+    <div class="modal-title">📜 QUEST LOG</div>
+    <div id="questList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+    <button class="btn btn-secondary" onclick="closeModal('questModal')" style="margin-top: 10px;">Close</button>
+  </div>
+
+  <!-- START MENU MODAL -->
+  <div class="modal active" id="startModal" style="text-align: center;">
+    <div class="modal-title" style="font-size: 32px; border:none; color:#ffcb2e;">THE CHAOS HERO</div>
+    <div style="font-style: italic; color: #aaa; margin-bottom: 15px;">“The most useless hero in the most chaotic world.”</div>
+    <button class="btn" id="btnStartGame" style="font-size: 20px; padding: 12px;">▶ START ADVENTURE</button>
+    <button class="btn btn-secondary" id="btnHowToPlay">📖 HOW TO PLAY</button>
+    <div style="font-size: 12px; color:#888; margin-top: 15px;">
+      Controls: WASD/Arrows = Move | SPACE = Attack | E = Interact | SHIFT = Dash | ESC = Menu
     </div>
+    <div class="watermark" style="position:static; margin-top:15px;">MADE BY AKSHAT RATHOUR</div>
+  </div>
 
-    <!-- Start Screen -->
-    <div id="screen-start" class="modal">
-        <h1>THE WORST HERO</h1>
-        <p classsubtitle>“A hero nobody asked for.”</p>
-        <div class="btn-group">
-            <button id="btn-play">▶ START GAME</button>
-            <button id="btn-how">📖 HOW TO PLAY</button>
-            <button id="btn-load-main">💾 LOAD GAME</button>
-        </div>
+  <!-- PAUSE / MENU MODAL -->
+  <div class="modal" id="pauseModal">
+    <div class="modal-title">⏸️ GAME PAUSED</div>
+    <button class="btn" onclick="togglePause()">Resume</button>
+    <button class="btn btn-secondary" onclick="openModal('inventoryModal')">Inventory</button>
+    <button class="btn btn-secondary" onclick="openModal('questModal')">Quests</button>
+    <button class="btn btn-secondary" onclick="saveGameData()">Save Game</button>
+    <button class="btn btn-danger" onclick="resetGameData()">Reset Progress</button>
+    <div class="watermark" style="position:static; margin-top:10px;">MADE BY AKSHAT RATHOUR</div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div class="modal" id="howToPlayModal">
+    <div class="modal-title">📖 HOW TO PLAY</div>
+    <div style="font-size: 13px; line-height: 1.5; color:#ddd; text-align: left;">
+      <p>• Explore the 5 regions of the Chaos World!</p>
+      <p>• Speak to NPCs (press E) to receive quests and buy gear.</p>
+      <p>• Defeat enemies to earn Coins & XP to level up.</p>
+      <p>• Fill your <strong>CHAOS METER</strong> by fighting and questing to trigger <strong>CHAOS MODE!</strong></p>
+      <p>• Upgrade your sword and beat the <strong>CHAOS CHICKEN</strong>!</p>
     </div>
+    <button class="btn btn-secondary" onclick="closeModal('howToPlayModal')">Got it!</button>
+  </div>
 
-    <!-- How To Play Modal -->
-    <div id="screen-how" class="modal hidden">
-        <h2>HOW TO PLAY</h2>
-        <br>
-        <p><strong>WASD / ARROWS</strong> - Move</p>
-        <p><strong>SPACE</strong> - Attack</p>
-        <p><strong>E</strong> - Interact / Talk / Shop</p>
-        <p><strong>SHIFT</strong> - Dash</p>
-        <br>
-        <p><em>Mobile: Use touch buttons on screen.</em></p>
-        <br>
-        <button id="btn-how-back">BACK</button>
-    </div>
+  <!-- GAME ENDING MODAL -->
+  <div class="modal" id="endingModal" style="text-align: center;">
+    <div class="modal-title" style="color: #2ecc71;">🎉 VILLAGE SAVED!</div>
+    <p style="font-size: 16px; margin: 10px 0;">You defeated the Chaos Chicken and became a legendary hero...</p>
+    <p style="font-size: 14px; color: #ffcb2e; font-style: italic;">"But nobody really knows why."</p>
+    <div style="font-size: 28px; font-weight: bold; margin: 15px 0; color: #ffcb2e;">THE END</div>
+    <button class="btn" onclick="location.reload()">Play Again</button>
+    <div class="watermark" style="position:static; margin-top:15px;">MADE BY AKSHAT RATHOUR</div>
+  </div>
 
-    <!-- Pause / Settings Menu -->
-    <div id="screen-pause" class="modal hidden">
-        <h2>GAME PAUSED</h2>
-        <br>
-        <div class="btn-group">
-            <button id="btn-resume">RESUME</button>
-            <button id="btn-quests">QUESTS</button>
-            <button id="btn-save">SAVE GAME</button>
-            <button id="btn-reset">RESET SAVE</button>
-            <button id="btn-quit">MAIN MENU</button>
-        </div>
-    </div>
+  <!-- TOUCH CONTROLS -->
+  <div id="touchControls">
+    <div id="joystickZone"><div id="joystickKnob"></div></div>
+    <div class="touch-btn" id="btnAttack">ATTACK</div>
+    <div class="touch-btn" id="btnDash">DASH</div>
+    <div class="touch-btn" id="btnInteract">E</div>
+  </div>
 
-    <!-- Shop Menu -->
-    <div id="screen-shop" class="modal hidden">
-        <h2>VILLAGE SHOP</h2>
-        <p id="shop-keeper-dialogue" style="font-size:12px; margin-top:5px;">"Everything is overpriced."</p>
-        <div class="shop-items" id="shop-list"></div>
-        <button id="btn-shop-close">LEAVE SHOP</button>
-    </div>
-
-    <!-- Quest Panel -->
-    <div id="screen-quests" class="modal hidden">
-        <h2>QUEST LOG</h2>
-        <div id="quest-list" style="margin: 15px 0; text-align: left; width: 80%;"></div>
-        <button id="btn-quest-close">CLOSE</button>
-    </div>
-
-    <!-- Game Over Screen -->
-    <div id="screen-gameover" class="modal hidden">
-        <h1>YOU DIED</h1>
-        <p>Even for the worst hero, this was disappointing.</p>
-        <br>
-        <button id="btn-respawn">RESPAWN</button>
-    </div>
-
-    <!-- Ending / Victory Screen -->
-    <div id="screen-victory" class="modal hidden">
-        <h1 style="font-size: 24px;">VILLAGE SAVED</h1>
-        <p style="margin-top: 15px;">You are officially the hero.</p>
-        <p style="margin-top: 10px; opacity: 0.7;">But unfortunately...</p>
-        <p style="margin-top: 10px;">You are still terrible at everything else.</p>
-        <br><br>
-        <h2>THE WORST HERO</h2>
-        <p>THE END</p>
-        <br>
-        <button id="btn-replay">REPLAY GAME</button>
-    </div>
-
-    <!-- Random Funny Event Overlay -->
-    <div id="banana-overlay">SLIPPED ON A BANANA PEEL! 🍌</div>
+  <div class="watermark">MADE BY AKSHAT RATHOUR</div>
 </div>
 
 <script>
-/**
- * THE WORST HERO - Full Monochrome Pixel-Art RPG Game
- */
-
-// --- AUDIO ENGINE (Web Audio API) ---
-const AudioEngine = {
-    ctx: null,
-    enabled: true,
-
-    init() {
-        if (!this.ctx) {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            this.ctx = new AudioContext();
-        }
-    },
-
-    playTone(freq, type, duration, vol = 0.1) {
-        if (!this.enabled) return;
-        this.init();
-        try {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start();
-            osc.stop(this.ctx.currentTime + duration);
-        } catch (e) {}
-    },
-
-    playNoise(duration, vol = 0.1) {
-        if (!this.enabled) return;
-        this.init();
-        try {
-            const bufferSize = this.ctx.sampleRate * duration;
-            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) {
-                data[i] = Math.random() * 2 - 1;
-            }
-            const noise = this.ctx.createBufferSource();
-            noise.buffer = buffer;
-            const gain = this.ctx.createGain();
-            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
-            noise.connect(gain);
-            gain.connect(this.ctx.destination);
-            noise.start();
-        } catch(e) {}
-    },
-
-    sfxAttack() { this.playTone(150, 'sawtooth', 0.1, 0.15); },
-    sfxHit() { this.playNoise(0.15, 0.2); },
-    sfxCoin() { 
-        this.playTone(800, 'sine', 0.08, 0.1); 
-        setTimeout(() => this.playTone(1200, 'sine', 0.1, 0.1), 80);
-    },
-    sfxDash() { this.playTone(100, 'triangle', 0.15, 0.1); },
-    sfxBlip() { this.playTone(400, 'square', 0.03, 0.03); },
-    sfxVictory() {
-        [300, 400, 500, 700].forEach((f, i) => {
-            setTimeout(() => this.playTone(f, 'square', 0.2, 0.15), i * 120);
-        });
-    },
-    sfxScream() {
-        this.playTone(100, 'sawtooth', 0.4, 0.25);
+/* ==========================================================================
+   1. AUDIO SYNTHESIZER (WEB AUDIO API)
+   ========================================================================== */
+const AudioSys = {
+  ctx: null,
+  init() {
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     }
+  },
+  playTone(freq, duration, type = 'sine', volume = 0.1) {
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {}
+  },
+  playSfx(type) {
+    this.init();
+    if (!this.ctx) return;
+    if (type === 'attack') this.playTone(300, 0.1, 'sawtooth', 0.15);
+    else if (type === 'hit') this.playTone(120, 0.15, 'square', 0.2);
+    else if (type === 'coin') {
+      this.playTone(800, 0.08, 'sine', 0.15);
+      setTimeout(() => this.playTone(1200, 0.12, 'sine', 0.15), 80);
+    }
+    else if (type === 'level') {
+      [400, 550, 700, 900].forEach((f, i) => setTimeout(() => this.playTone(f, 0.15, 'triangle', 0.2), i * 100));
+    }
+    else if (type === 'dash') this.playTone(200, 0.12, 'triangle', 0.1);
+    else if (type === 'chaos') {
+      [300, 450, 600, 800, 1000].forEach((f, i) => setTimeout(() => this.playTone(f, 0.1, 'sawtooth', 0.15), i * 60));
+    }
+  }
 };
 
-// --- GAME CONFIG & STATE ---
+/* ==========================================================================
+   2. GAME INITIALIZATION & CANVAS SETUP
+   ========================================================================== */
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-ctx.imageSmoothingEnabled = false;
 
-const STATE = {
-    START: 'START',
-    PLAYING: 'PLAYING',
-    DIALOGUE: 'DIALOGUE',
-    SHOP: 'SHOP',
-    QUESTS: 'QUESTS',
-    PAUSE: 'PAUSE',
-    GAMEOVER: 'GAMEOVER',
-    VICTORY: 'VICTORY'
-};
+let width = 960;
+let height = 540;
 
-let gameState = STATE.START;
+function resizeCanvas() {
+  const aspect = 16 / 9;
+  let w = window.innerWidth;
+  let h = window.innerHeight;
+  if (w / h > aspect) {
+    w = h * aspect;
+  } else {
+    h = w / aspect;
+  }
+  canvas.width = 960;
+  canvas.height = 540;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
 
-// Input system
-const keys = {};
-const touchInput = { up: false, down: false, left: false, right: false, attack: false, interact: false, dash: false };
+/* Detect Mobile Devices */
+const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+if (isMobile) {
+  document.getElementById('touchControls').style.display = 'block';
+}
 
-// Screen shake & FX
+/* ==========================================================================
+   3. GAME CONSTANTS & STATE
+   ========================================================================== */
+const WORLD_WIDTH = 3200;
+const WORLD_HEIGHT = 2000;
+
+let gameState = 'START'; // START, PLAYING, PAUSED, ENDING
+let gameTime = 0;
 let screenShake = 0;
-let particles = [];
-let damageNumbers = [];
 
-// World Maps
-const MAPS = {
-    VILLAGE: { name: "VILLAGE", width: 600, height: 400 },
-    FOREST: { name: "FOREST", width: 700, height: 500 },
-    DUNGEON: { name: "DUNGEON", width: 600, height: 400 },
-    SECRET: { name: "SECRET ROOM", width: 300, height: 300 },
-    BOSS: { name: "BOSS ARENA", width: 400, height: 400 }
-};
-
-let currentMap = MAPS.VILLAGE;
-
-// Weapons database
-const WEAPONS = {
-    SPOON: { name: 'WOODEN SPOON', dmg: 1, range: 20, cost: 0 },
-    STICK: { name: 'WOODEN STICK', dmg: 2, range: 22, cost: 10 },
-    SWORD: { name: 'RUSTY SWORD', dmg: 4, range: 25, cost: 25 },
-    BIG_SPOON: { name: 'BIG SPOON', dmg: 7, range: 30, cost: 50 },
-    LEGENDARY: { name: 'LEGENDARY SPOON 3000', dmg: 15, range: 35, cost: 100 },
-    SECRET: { name: 'SECRET SPOON', dmg: 20, range: 40, cost: 0 }
-};
-
-// Player Object
-const player = {
-    x: 100,
-    y: 100,
-    w: 12,
-    h: 16,
-    speed: 1.8,
-    hp: 10,
-    maxHp: 10,
-    stamina: 7,
-    maxStamina: 7,
-    coins: 0,
-    level: 1,
-    weapon: WEAPONS.SPOON,
-    facing: 'down',
-    isAttacking: false,
-    attackTimer: 0,
-    isDashing: false,
-    dashTimer: 0,
-    invulnTimer: 0,
-    wellCount: 0,
-    
-    reset() {
-        this.x = 100;
-        this.y = 100;
-        this.hp = 10;
-        this.stamina = 7;
-        this.coins = 0;
-        this.level = 1;
-        this.weapon = WEAPONS.SPOON;
-        this.wellCount = 0;
-    }
-};
-
-// Quests System State
-const quests = [
-    { id: 1, desc: "Collect 10 Coins", reward: "5 Coins", done: false, target: 10 },
-    { id: 2, desc: "Defeat 3 Angry Chickens", reward: "Wooden Stick", count: 0, target: 3, done: false },
-    { id: 3, desc: "Enter the Dungeon", reward: "Unlock Boss Fight", done: false }
+// WEAPONS DATA
+const WEAPONS = [
+  { id: 'wooden', name: 'Wood Sword', dmg: 10, range: 45, color: '#8B4513', price: 0 },
+  { id: 'iron', name: 'Iron Sword', dmg: 20, range: 50, color: '#bdc3c7', price: 50 },
+  { id: 'fire', name: 'Fire Sword', dmg: 35, range: 55, color: '#e74c3c', price: 120 },
+  { id: 'lightning', name: 'Lightning Sword', dmg: 55, range: 60, color: '#f1c40f', price: 200 },
+  { id: 'chaos', name: 'Chaos Sword', dmg: 90, range: 70, color: '#9b59b6', price: 500 }
 ];
 
-// Dialogue System State
-const dialogueState = {
-    queue: [],
-    currentText: "",
-    fullText: "",
-    speaker: "",
-    charIndex: 0,
-    timer: 0,
-    onComplete: null
+// HATS DATA
+const HATS = [
+  { id: 'none', name: 'No Hat', price: 0 },
+  { id: 'tophat', name: '🎩 Top Hat', price: 30 },
+  { id: 'crown', name: '👑 Tiny Crown', price: 75 },
+  { id: 'chicken', name: '🐔 Chicken Hat', price: 100 },
+  { id: 'cap', name: '🧢 Cool Cap', price: 40 }
+];
+
+// PLAYER OBJECT
+const player = {
+  x: 400,
+  y: 400,
+  vx: 0,
+  vy: 0,
+  speed: 3.5,
+  size: 24,
+  hp: 100,
+  maxHp: 100,
+  level: 1,
+  xp: 0,
+  nextXp: 100,
+  coins: 50,
+  weaponIdx: 0,
+  equippedHat: 'none',
+  inventoryHats: ['none'],
+  facing: 'right',
+  isMoving: false,
+  isAttacking: false,
+  attackTimer: 0,
+  dashCooldown: 0,
+  isDashing: false,
+  chaosMeter: 0,
+  isChaosMode: false,
+  chaosTimer: 0,
+  animFrame: 0
 };
 
-// World Entities
-let npcs = [];
-let enemies = [];
-let obstacles = [];
-let items = [];
-let doors = [];
+// INPUT TRACKING
+const keys = {};
+const touchInput = { dx: 0, dy: 0, attack: false, dash: false, interact: false };
 
-// Special Boss Variable
-let bossEntity = null;
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Escape') togglePause();
+  if (e.code === 'KeyE') handleInteract();
+  if (e.code === 'Space') triggerPlayerAttack();
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerPlayerDash();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-// --- INITIALIZATION & EVENT LISTENERS ---
-function init() {
-    setupInputListeners();
-    setupMobileControls();
-    setupUIEvents();
-    checkMobileDevice();
-    loadMap(MAPS.VILLAGE);
-    requestAnimationFrame(gameLoop);
+/* ==========================================================================
+   4. TOUCH / JOYSTICK CONTROLS
+   ========================================================================== */
+const joystickZone = document.getElementById('joystickZone');
+const joystickKnob = document.getElementById('joystickKnob');
+let joystickActive = false;
+let joyStartPos = { x: 0, y: 0 };
+
+joystickZone.addEventListener('touchstart', e => {
+  joystickActive = true;
+  const touch = e.touches[0];
+  const rect = joystickZone.getBoundingClientRect();
+  joyStartPos = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  updateJoystick(touch);
+});
+joystickZone.addEventListener('touchmove', e => {
+  if (!joystickActive) return;
+  updateJoystick(e.touches[0]);
+});
+joystickZone.addEventListener('touchend', () => {
+  joystickActive = false;
+  touchInput.dx = 0;
+  touchInput.dy = 0;
+  joystickKnob.style.transform = 'translate(0px, 0px)';
+});
+
+function updateJoystick(touch) {
+  let dx = touch.clientX - joyStartPos.x;
+  let dy = touch.clientY - joyStartPos.y;
+  let dist = Math.hypot(dx, dy);
+  let maxRadius = 40;
+  if (dist > maxRadius) {
+    dx = (dx / dist) * maxRadius;
+    dy = (dy / dist) * maxRadius;
+  }
+  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  touchInput.dx = dx / maxRadius;
+  touchInput.dy = dy / maxRadius;
 }
 
-function checkMobileDevice() {
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-        document.getElementById('mobile-controls').style.display = 'flex';
-    }
+document.getElementById('btnAttack').addEventListener('touchstart', (e) => { e.preventDefault(); triggerPlayerAttack(); });
+document.getElementById('btnDash').addEventListener('touchstart', (e) => { e.preventDefault(); triggerPlayerDash(); });
+document.getElementById('btnInteract').addEventListener('touchstart', (e) => { e.preventDefault(); handleInteract(); });
+
+/* ==========================================================================
+   5. GAME WORLD OBJECTS & NPCS & ENEMIES
+   ========================================================================== */
+const particles = [];
+const floatingTexts = [];
+const coinsList = [];
+
+// NPCS
+const npcs = [
+  {
+    id: 'oldman', x: 350, y: 350, name: 'Old Man',
+    dialogue: [
+      "Hero! We need your help!",
+      "A chicken stole my delicious sandwich!",
+      "It ran into the Crazy Forest! Please retrieve it!"
+    ],
+    dialogueIdx: 0
+  },
+  {
+    id: 'shopkeeper', x: 600, y: 300, name: 'Shopkeeper',
+    dialogue: [
+      "Welcome to the Chaos Shop!",
+      "Everything here is super expensive. Don't ask why!",
+      "Check out my fresh swords and trendy hats!"
+    ],
+    dialogueIdx: 0,
+    opensShop: true
+  },
+  {
+    id: 'villager', x: 250, y: 500, name: 'Goofy Villager',
+    dialogue: [
+      "Did you know? Pressing SPACE attacks!",
+      "If you mess around enough, your CHAOS METER fills up!",
+      "When CHAOS MODE activates... crazy things happen!"
+    ],
+    dialogueIdx: 0
+  }
+];
+
+// QUEST SYSTEM
+const quests = [
+  { id: 'q1', title: 'Collect 10 Coins', progress: 0, goal: 10, reward: 50, completed: false },
+  { id: 'q2', title: 'Defeat 5 Slimes', progress: 0, goal: 5, reward: 80, completed: false },
+  { id: 'q3', title: 'Find Missing Sandwich', progress: 0, goal: 1, reward: 120, completed: false },
+  { id: 'q4', title: 'Defeat Chaos Chicken', progress: 0, goal: 1, reward: 500, completed: false }
+];
+
+// ENEMIES DATA
+const enemies = [];
+function spawnEnemies() {
+  // Crazy Forest Slimes & Potatoes
+  for (let i = 0; i < 8; i++) {
+    enemies.push({
+      id: 'slime', name: 'Confused Slime', x: 1000 + Math.random() * 600, y: 200 + Math.random() * 600,
+      hp: 30, maxHp: 30, speed: 1.2, dmg: 5, radius: 18, color: '#2ecc71', type: 'slime'
+    });
+  }
+  for (let i = 0; i < 5; i++) {
+    enemies.push({
+      id: 'potato', name: 'Angry Potato', x: 1200 + Math.random() * 500, y: 300 + Math.random() * 500,
+      hp: 60, maxHp: 60, speed: 0.8, dmg: 12, radius: 22, color: '#d35400', type: 'potato'
+    });
+  }
+  // Mystery Cave Skeletons & Rocks
+  for (let i = 0; i < 6; i++) {
+    enemies.push({
+      id: 'skeleton', name: 'Scared Skeleton', x: 2000 + Math.random() * 600, y: 300 + Math.random() * 500,
+      hp: 45, maxHp: 45, speed: 2.0, dmg: 8, radius: 16, color: '#ecf0f1', type: 'skeleton'
+    });
+  }
+  for (let i = 0; i < 5; i++) {
+    enemies.push({
+      id: 'rock', name: 'Running Rock', x: 2100 + Math.random() * 500, y: 200 + Math.random() * 500,
+      hp: 80, maxHp: 80, speed: 1.5, dmg: 15, radius: 20, color: '#7f8c8d', type: 'rock'
+    });
+  }
+  // Boss Area
+  enemies.push({
+    id: 'boss', name: 'THE CHAOS CHICKEN', x: 2700, y: 1400,
+    hp: 500, maxHp: 500, speed: 1.8, dmg: 20, radius: 45, color: '#f39c12', type: 'boss', phase: 1
+  });
+}
+spawnEnemies();
+
+// ENVIRONMENT DECORATIONS
+const trees = [];
+for (let i = 0; i < 60; i++) {
+  trees.push({ x: Math.random() * WORLD_WIDTH, y: Math.random() * WORLD_HEIGHT, size: 25 + Math.random() * 20 });
 }
 
-function setupInputListeners() {
-    window.addEventListener('keydown', e => {
-        keys[e.key.toLowerCase()] = true;
-        if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
-        
-        if (gameState === STATE.PLAYING) {
-            if (e.key.toLowerCase() === 'e') handleInteract();
-            if (e.key === ' ') handleAttack();
-            if (e.key === 'Shift') handleDash();
-        } else if (gameState === STATE.DIALOGUE && (e.key.toLowerCase() === 'e' || e.key === ' ')) {
-            advanceDialogue();
+// COINS SPANNING
+for (let i = 0; i < 30; i++) {
+  coinsList.push({ x: 100 + Math.random() * 2800, y: 100 + Math.random() * 1800, val: 5, collected: false });
+}
+
+// SANDWICH ITEM (QUEST 3)
+const questItems = [
+  { id: 'sandwich', x: 1400, y: 500, collected: false }
+];
+
+/* ==========================================================================
+   6. CAMERA & UTILS
+   ========================================================================== */
+const camera = { x: 0, y: 0 };
+
+function updateCamera() {
+  let targetX = player.x - width / 2;
+  let targetY = player.y - height / 2;
+  camera.x += (targetX - camera.x) * 0.1;
+  camera.y += (targetY - camera.y) * 0.1;
+
+  camera.x = Math.max(0, Math.min(WORLD_WIDTH - width, camera.x));
+  camera.y = Math.max(0, Math.min(WORLD_HEIGHT - height, camera.y));
+}
+
+function addFloatingText(text, x, y, color = '#fff') {
+  floatingTexts.push({ text, x, y, color, alpha: 1.0, vy: -1.2 });
+}
+
+function addChaosPoints(pts) {
+  player.chaosMeter = Math.min(100, player.chaosMeter + pts);
+  if (player.chaosMeter >= 100 && !player.isChaosMode) {
+    triggerChaosMode();
+  }
+}
+
+function triggerChaosMode() {
+  player.isChaosMode = true;
+  player.chaosTimer = 480; // ~8 seconds
+  player.chaosMeter = 0;
+  screenShake = 15;
+  AudioSys.playSfx('chaos');
+  addFloatingText("💥 CHAOS MODE ACTIVATED! 💥", player.x, player.y - 40, "#e74c3c");
+}
+
+/* ==========================================================================
+   7. PLAYER ACTIONS & COMBAT logic
+   ========================================================================== */
+function triggerPlayerAttack() {
+  if (player.attackTimer > 0) return;
+  player.isAttacking = true;
+  player.attackTimer = 15; // frames
+  AudioSys.playSfx('attack');
+
+  const curWeapon = WEAPONS[player.weaponIdx];
+  const mult = player.isChaosMode ? 2.5 : 1.0;
+  const dmg = Math.round(curWeapon.dmg * mult);
+
+  // Attack Hitbox Calculation
+  let attackRange = curWeapon.range;
+  let hitAny = false;
+
+  enemies.forEach(enemy => {
+    let dist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+    if (dist < attackRange + enemy.radius) {
+      enemy.hp -= dmg;
+      hitAny = true;
+      AudioSys.playSfx('hit');
+      screenShake = 4;
+      addFloatingText("-" + dmg, enemy.x, enemy.y - 20, "#e74c3c");
+      addChaosPoints(5);
+
+      // Knockback
+      let angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+      enemy.x += Math.cos(angle) * 20;
+      enemy.y += Math.sin(angle) * 20;
+
+      // Enemy Defeated logic
+      if (enemy.hp <= 0) {
+        // Quest 2 progress
+        if (enemy.type === 'slime') updateQuestProgress('q2', 1);
+        if (enemy.type === 'boss') {
+          updateQuestProgress('q4', 1);
+          triggerVictory();
         }
-    });
+        // Spawn Coins & XP
+        for (let k = 0; k < 3; k++) {
+          coinsList.push({ x: enemy.x + (Math.random()-0.5)*30, y: enemy.y + (Math.random()-0.5)*30, val: 5, collected: false });
+        }
+        addPlayerXp(25);
+      }
+    }
+  });
 
-    window.addEventListener('keyup', e => {
-        keys[e.key.toLowerCase()] = false;
-    });
+  if (hitAny) {
+    // Slash particle effect
+    for (let i = 0; i < 8; i++) {
+      particles.push({
+        x: player.x + (player.facing === 'right' ? 20 : -20),
+        y: player.y,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.5) * 6,
+        color: curWeapon.color,
+        life: 12
+      });
+    }
+  }
 }
 
-function setupMobileControls() {
-    const bindBtn = (id, keyName) => {
-        const el = document.getElementById(id);
-        el.addEventListener('touchstart', (e) => { e.preventDefault(); touchInput[keyName] = true; });
-        el.addEventListener('touchend', (e) => { e.preventDefault(); touchInput[keyName] = false; });
-    };
+function triggerPlayerDash() {
+  if (player.dashCooldown > 0) return;
+  player.isDashing = true;
+  player.dashCooldown = 60; // 1 second
+  AudioSys.playSfx('dash');
 
-    bindBtn('btn-up', 'up');
-    bindBtn('btn-down', 'down');
-    bindBtn('btn-left', 'left');
-    bindBtn('btn-right', 'right');
+  let dashDist = 80;
+  let moveAngle = Math.atan2(player.vy || 0, player.vx || (player.facing === 'right' ? 1 : -1));
+  player.x += Math.cos(moveAngle) * dashDist;
+  player.y += Math.sin(moveAngle) * dashDist;
 
-    document.getElementById('btn-attack').addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        if (gameState === STATE.PLAYING) handleAttack();
-        else if (gameState === STATE.DIALOGUE) advanceDialogue();
+  // Trail particles
+  for (let i = 0; i < 10; i++) {
+    particles.push({
+      x: player.x + (Math.random()-0.5)*20,
+      y: player.y + (Math.random()-0.5)*20,
+      vx: 0, vy: 0, color: '#3498db', life: 15
     });
-
-    document.getElementById('btn-interact').addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        if (gameState === STATE.PLAYING) handleInteract();
-        else if (gameState === STATE.DIALOGUE) advanceDialogue();
-    });
-
-    document.getElementById('btn-dash').addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        if (gameState === STATE.PLAYING) handleDash();
-    });
-
-    document.getElementById('dialogue-box').addEventListener('click', () => {
-        if (gameState === STATE.DIALOGUE) advanceDialogue();
-    });
+  }
 }
 
-function setupUIEvents() {
-    document.getElementById('btn-play').onclick = () => { setGameState(STATE.PLAYING); };
-    document.getElementById('btn-how').onclick = () => { showModal('screen-how'); };
-    document.getElementById('btn-how-back').onclick = () => { hideModal('screen-how'); };
-    document.getElementById('btn-pause').onclick = () => { togglePause(); };
-    document.getElementById('btn-resume').onclick = () => { setGameState(STATE.PLAYING); hideModal('screen-pause'); };
-    document.getElementById('btn-quests').onclick = () => { renderQuests(); showModal('screen-quests'); };
-    document.getElementById('btn-quest-close').onclick = () => { hideModal('screen-quests'); };
-    document.getElementById('btn-shop-close').onclick = () => { hideModal('screen-shop'); setGameState(STATE.PLAYING); };
-    document.getElementById('btn-save').onclick = () => { saveGame(); alert("Game Saved!"); };
-    document.getElementById('btn-load-main').onclick = () => { if (loadGame()) setGameState(STATE.PLAYING); else alert("No save found!"); };
-    document.getElementById('btn-reset').onclick = () => { resetSave(); alert("Save wiped."); location.reload(); };
-    document.getElementById('btn-quit').onclick = () => { hideModal('screen-pause'); setGameState(STATE.START); };
-    document.getElementById('btn-respawn').onclick = () => {
+function addPlayerXp(amount) {
+  player.xp += amount;
+  addFloatingText("+" + amount + " XP", player.x, player.y - 30, "#3498db");
+  if (player.xp >= player.nextXp) {
+    player.level++;
+    player.xp -= player.nextXp;
+    player.nextXp = Math.round(player.nextXp * 1.5);
+    player.maxHp += 20;
+    player.hp = player.maxHp;
+    AudioSys.playSfx('level');
+    screenShake = 10;
+    addFloatingText("LEVEL UP! Lv." + player.level, player.x, player.y - 50, "#ffcb2e");
+  }
+}
+
+function handleInteract() {
+  // Check Dialogue / NPCs
+  npcs.forEach(npc => {
+    let dist = Math.hypot(npc.x - player.x, npc.y - player.y);
+    if (dist < 60) {
+      showDialogue(npc);
+      addChaosPoints(3);
+    }
+  });
+
+  // Check Quest Items
+  questItems.forEach(item => {
+    if (!item.collected && Math.hypot(item.x - player.x, item.y - player.y) < 50) {
+      item.collected = true;
+      AudioSys.playSfx('coin');
+      addFloatingText("Found Old Man's Sandwich! 🥪", player.x, player.y - 30, "#2ecc71");
+      updateQuestProgress('q3', 1);
+    }
+  });
+}
+
+function showDialogue(npc) {
+  const dlgBox = document.getElementById('dialogueBox');
+  document.getElementById('dialogueSpeaker').innerText = npc.name;
+  document.getElementById('dialogueText').innerText = npc.dialogue[npc.dialogueIdx];
+  dlgBox.style.display = 'flex';
+
+  document.getElementById('btnNextDialogue').onclick = () => {
+    npc.dialogueIdx++;
+    if (npc.dialogueIdx >= npc.dialogue.length) {
+      npc.dialogueIdx = 0;
+      dlgBox.style.display = 'none';
+      if (npc.opensShop) openModal('shopModal');
+    } else {
+      document.getElementById('dialogueText').innerText = npc.dialogue[npc.dialogueIdx];
+    }
+  };
+}
+
+function updateQuestProgress(questId, amount) {
+  const q = quests.find(q => q.id === questId);
+  if (q && !q.completed) {
+    q.progress += amount;
+    if (q.progress >= q.goal) {
+      q.progress = q.goal;
+      q.completed = true;
+      player.coins += q.reward;
+      AudioSys.playSfx('level');
+      addFloatingText(`QUEST COMPLETED: ${q.title} (+${q.reward} Coins)`, player.x, player.y - 40, "#ffcb2e");
+    }
+  }
+  renderQuestUI();
+    }
+
+/* ==========================================================================
+   8. UPDATE LOOP
+   ========================================================================== */
+function update() {
+  if (gameState !== 'PLAYING') return;
+
+  gameTime++;
+  if (screenShake > 0) screenShake *= 0.9;
+
+  // Timers
+  if (player.attackTimer > 0) player.attackTimer--;
+  if (player.dashCooldown > 0) player.dashCooldown--;
+  if (player.isChaosMode) {
+    player.chaosTimer--;
+    if (player.chaosTimer <= 0) player.isChaosMode = false;
+  }
+
+  // Player Movement Inputs
+  let dx = 0;
+  let dy = 0;
+
+  if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+  if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+
+  if (touchInput.dx !== 0 || touchInput.dy !== 0) {
+    dx = touchInput.dx;
+    dy = touchInput.dy;
+  }
+
+  // Normalize
+  let mag = Math.hypot(dx, dy);
+  if (mag > 0) {
+    dx /= mag;
+    dy /= mag;
+    player.facing = dx > 0 ? 'right' : (dx < 0 ? 'left' : player.facing);
+    player.isMoving = true;
+    player.animFrame += 0.2;
+  } else {
+    player.isMoving = false;
+  }
+
+  let spd = player.isChaosMode ? player.speed * 1.6 : player.speed;
+  player.x += dx * spd;
+  player.y += dy * spd;
+
+  // World Bounds
+  player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x));
+  player.y = Math.max(30, Math.min(WORLD_HEIGHT - 30, player.y));
+
+  updateCamera();
+
+  // Coin Collection
+  coinsList.forEach(coin => {
+    if (!coin.collected && Math.hypot(coin.x - player.x, coin.y - player.y) < 30) {
+      coin.collected = true;
+      player.coins += coin.val;
+      AudioSys.playSfx('coin');
+      addFloatingText("+" + coin.val + " Coin", coin.x, coin.y, "#ffcb2e");
+      updateQuestProgress('q1', 1);
+      addChaosPoints(1);
+    }
+  });
+
+  // Enemy Movement & AI
+  enemies.forEach(enemy => {
+    if (enemy.hp <= 0) return;
+
+    let distToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+
+    if (enemy.type === 'skeleton' && distToPlayer < 200) {
+      // Scared Skeleton runs away!
+      let angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+      enemy.x += Math.cos(angle) * enemy.speed;
+      enemy.y += Math.sin(angle) * enemy.speed;
+    } else if (distToPlayer < 350) {
+      // General Pursuit
+      let angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+      enemy.x += Math.cos(angle) * enemy.speed;
+      enemy.y += Math.sin(angle) * enemy.speed;
+    }
+
+    // Enemy Collides / Attacks Player
+    if (distToPlayer < enemy.radius + player.size) {
+      player.hp -= enemy.dmg * 0.05; // Continuous touch dmg
+      if (Math.random() < 0.05) AudioSys.playSfx('hit');
+      if (player.hp <= 0) {
         player.hp = player.maxHp;
-        loadMap(MAPS.VILLAGE);
-        hideModal('screen-gameover');
-        setGameState(STATE.PLAYING);
-    };
-    document.getElementById('btn-replay').onclick = () => {
-        player.reset();
-        loadMap(MAPS.VILLAGE);
-        hideModal('screen-victory');
-        setGameState(STATE.START);
-    };
+        player.x = 400;
+        player.y = 400;
+        addFloatingText("YOU DIED! Respawned at Village", player.x, player.y - 30, "#e74c3c");
+      }
+    }
+  });
 
-    const soundBtn = document.getElementById('btn-sound');
-    soundBtn.onclick = () => {
-        AudioEngine.enabled = !AudioEngine.enabled;
-        soundBtn.innerText = `SOUND: ${AudioEngine.enabled ? 'ON' : 'OFF'}`;
-    };
+  // Particle Updates
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Floating Text Updates
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    let ft = floatingTexts[i];
+    ft.y += ft.vy;
+    ft.alpha -= 0.02;
+    if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+  }
 }
 
-function setGameState(newState) {
-    gameState = newState;
-    document.getElementById('screen-start').classList.add('hidden');
-    if (newState === STATE.START) document.getElementById('screen-start').classList.remove('hidden');
+/* ==========================================================================
+   9. PROCEDURAL RENDERING ENGINE
+   ========================================================================== */
+function render() {
+  ctx.clearRect(0, 0, width, height);
+
+  ctx.save();
+  // Screen Shake Effect
+  if (screenShake > 0.5) {
+    let rx = (Math.random() - 0.5) * screenShake;
+    let ry = (Math.random() - 0.5) * screenShake;
+    ctx.translate(rx, ry);
+  }
+
+  // Camera Translation
+  ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
+
+  // --- A. BACKGROUND & REGIONS ---
+  // 1. Village Ground (Green)
+  ctx.fillStyle = '#7ec850';
+  ctx.fillRect(0, 0, 800, 1000);
+
+  // 2. Crazy Forest Ground (Darker Green)
+  ctx.fillStyle = '#27ae60';
+  ctx.fillRect(800, 0, 1000, 1000);
+
+  // 3. Mystery Cave Ground (Purple/Dark)
+  ctx.fillStyle = '#2c3e50';
+  ctx.fillRect(1800, 0, 1400, 1000);
+
+  // 4. Sky Island Ground (Clouds/Light Blue)
+  ctx.fillStyle = '#81ecec';
+  ctx.fillRect(800, 1000, 1200, 1000);
+
+  // 5. Boss Arena Ground (Red/Lava)
+  ctx.fillStyle = '#341f97';
+  ctx.fillRect(2000, 1000, 1200, 1000);
+
+  // Decorative Paths / Details
+  ctx.fillStyle = '#f1c40f';
+  ctx.fillRect(300, 380, 500, 40); // Village Path
+
+  // --- B. DRAW COINS & QUEST ITEMS ---
+  coinsList.forEach(coin => {
+    if (coin.collected) return;
+    ctx.beginPath();
+    ctx.arc(coin.x, coin.y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#f1c40f';
+    ctx.fill();
+    ctx.strokeStyle = '#f39c12';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  questItems.forEach(item => {
+    if (item.collected) return;
+    ctx.fillStyle = '#e67e22';
+    ctx.fillRect(item.x - 10, item.y - 10, 20, 20);
+    ctx.fillStyle = '#fff';
+    ctx.font = '12px sans-serif';
+    ctx.fillText("🥪", item.x - 7, item.y + 4);
+  });
+
+  // --- C. Y-SORTED RENDERING (NPCS, PLAYER, ENEMIES, TREES) ---
+  const renderables = [];
+
+  // Add Trees
+  trees.forEach(t => renderables.push({ type: 'tree', y: t.y, obj: t }));
+  // Add NPCs
+  npcs.forEach(n => renderables.push({ type: 'npc', y: n.y, obj: n }));
+  // Add Enemies
+  enemies.forEach(e => { if (e.hp > 0) renderables.push({ type: 'enemy', y: e.y, obj: e }); });
+  // Add Player
+  renderables.push({ type: 'player', y: player.y, obj: player });
+
+  // Sort by Y for 2.5D visual depth
+  renderables.sort((a, b) => a.y - b.y);
+
+  renderables.forEach(item => {
+    if (item.type === 'tree') drawTree(item.obj);
+    else if (item.type === 'npc') drawNPC(item.obj);
+    else if (item.type === 'enemy') drawEnemy(item.obj);
+    else if (item.type === 'player') drawPlayer(item.obj);
+  });
+
+  // --- D. PARTICLES ---
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+  });
+
+  // --- E. FLOATING TEXTS ---
+  floatingTexts.forEach(ft => {
+    ctx.save();
+    ctx.globalAlpha = ft.alpha;
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillStyle = ft.color;
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 3;
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+  });
+
+  ctx.restore();
+
+  // --- F. HUD / UI OVERLAY (SCREEN SPACE) ---
+  drawHUD();
 }
 
-function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
-function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+/* ==========================================================================
+   10. DRAWING HELPERS (2.5D PROCEDURAL GRAPHICS)
+   ========================================================================== */
+function drawShadow(x, y, radius) {
+  ctx.beginPath();
+  ctx.ellipse(x, y + radius * 0.7, radius, radius * 0.35, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fill();
+}
+
+function drawPlayer(p) {
+  drawShadow(p.x, p.y, p.size);
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+
+  // Chaos Mode Rainbow Aura
+  if (p.isChaosMode) {
+    let hue = (gameTime * 10) % 360;
+    ctx.beginPath();
+    ctx.arc(0, -15, p.size + 10, 0, Math.PI * 2);
+    ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+    ctx.globalAlpha = 0.4;
+    ctx.fill();
+    ctx.globalAlpha = 1.0;
+  }
+
+  // Bobbing animation
+  let bob = p.isMoving ? Math.sin(p.animFrame) * 4 : 0;
+
+  // Body / Shirt
+  ctx.fillStyle = '#e74c3c';
+  ctx.fillRect(-10, -25 + bob, 20, 18);
+
+  // Head
+  ctx.beginPath();
+  ctx.arc(0, -32 + bob, 14, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffcc99';
+  ctx.fill();
+
+  // Face Expression (Eyes)
+  ctx.fillStyle = '#000';
+  let eyeOffset = p.facing === 'right' ? 3 : -3;
+  ctx.fillRect(eyeOffset - 2, -35 + bob, 3, 5);
+  ctx.fillRect(eyeOffset + 4, -35 + bob, 3, 5);
+
+  // Hair
+  ctx.fillStyle = '#6c5ce7';
+  ctx.beginPath();
+  ctx.arc(0, -38 + bob, 14, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  // Hat (if equipped)
+  if (p.equippedHat === 'tophat') {
+    ctx.fillStyle = '#2d3436';
+    ctx.fillRect(-12, -52 + bob, 24, 4);
+    ctx.fillRect(-8, -68 + bob, 16, 16);
+  } else if (p.equippedHat === 'crown') {
+    ctx.fillStyle = '#f1c40f';
+    ctx.beginPath();
+    ctx.moveTo(-10, -45 + bob);
+    ctx.lineTo(-10, -55 + bob);
+    ctx.lineTo(-5, -48 + bob);
+    ctx.lineTo(0, -58 + bob);
+    ctx.lineTo(5, -48 + bob);
+    ctx.lineTo(10, -55 + bob);
+    ctx.lineTo(10, -45 + bob);
+    ctx.closePath();
+    ctx.fill();
+  } else if (p.equippedHat === 'chicken') {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, -48 + bob, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e74c3c'; // Comb
+    ctx.fillRect(-3, -62 + bob, 6, 6);
+  }
+
+  // Weapon Swing Rendering
+  const weapon = WEAPONS[p.weaponIdx];
+  ctx.strokeStyle = weapon.color;
+  ctx.lineWidth = 4;
+  if (p.isAttacking) {
+    let arcDir = p.facing === 'right' ? 1 : -1;
+    ctx.beginPath();
+    ctx.arc(0, -15, weapon.range, -0.5 * arcDir, 1.2 * arcDir, p.facing !== 'right');
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawNPC(npc) {
+  drawShadow(npc.x, npc.y, 20);
+
+  ctx.save();
+  ctx.translate(npc.x, npc.y);
+
+  ctx.fillStyle = '#3498db';
+  ctx.fillRect(-12, -26, 24, 20);
+
+  ctx.beginPath();
+  ctx.arc(0, -34, 12, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffeaa7';
+  ctx.fill();
+
+  // Speech indicator symbol
+  ctx.fillStyle = '#2ecc71';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText("!", -3, -52);
+
+  ctx.restore();
+}
+
+function drawEnemy(e) {
+  drawShadow(e.x, e.y, e.radius);
+
+  ctx.save();
+  ctx.translate(e.x, e.y);
+
+  if (e.type === 'slime') {
+    let squish = Math.sin(gameTime * 0.1) * 3;
+    ctx.beginPath();
+    ctx.ellipse(0, -10, e.radius + squish, e.radius - squish, 0, 0, Math.PI * 2);
+    ctx.fillStyle = e.color;
+    ctx.fill();
+  } else if (e.type === 'boss') {
+    // Chaos Chicken Boss
+    ctx.beginPath();
+    ctx.arc(0, -30, e.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#f39c12';
+    ctx.fill();
+
+    // Comb & Beak
+    ctx.fillStyle = '#e74c3c';
+    ctx.fillRect(-10, -85, 20, 20);
+    ctx.fillStyle = '#f1c40f';
+    ctx.beginPath();
+    ctx.moveTo(20, -30);
+    ctx.lineTo(40, -25);
+    ctx.lineTo(20, -15);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.arc(0, -15, e.radius, 0, Math.PI * 2);
+    ctx.fillStyle = e.color;
+    ctx.fill();
+  }
+
+  // Enemy Health Bar Above Head
+  let hpPercent = e.hp / e.maxHp;
+  ctx.fillStyle = '#c0392b';
+  ctx.fillRect(-20, -e.radius - 25, 40, 5);
+  ctx.fillStyle = '#2ecc71';
+  ctx.fillRect(-20, -e.radius - 25, 40 * hpPercent, 5);
+
+  ctx.restore();
+}
+
+function drawTree(t) {
+  drawShadow(t.x, t.y, t.size * 0.6);
+
+  ctx.fillStyle = '#795548';
+  ctx.fillRect(t.x - 6, t.y - t.size * 1.2, 12, t.size * 1.2);
+
+  ctx.beginPath();
+  ctx.arc(t.x, t.y - t.size * 1.4, t.size, 0, Math.PI * 2);
+  ctx.fillStyle = '#27ae60';
+  ctx.fill();
+    }
+
+/* ==========================================================================
+   11. HUD & MINIMAP
+   ========================================================================== */
+function drawHUD() {
+  // Player Health Bar
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(15, 15, 220, 70);
+  ctx.strokeStyle = '#ffcb2e';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(15, 15, 220, 70);
+
+  // HP Gauge
+  ctx.fillStyle = '#e74c3c';
+  ctx.fillRect(25, 25, 200, 15);
+  ctx.fillStyle = '#2ecc71';
+  ctx.fillRect(25, 25, 200 * (player.hp / player.maxHp), 15);
+
+  // CHAOS METER GAUGE
+  ctx.fillStyle = '#333';
+  ctx.fillRect(25, 48, 200, 12);
+  let chaosGrad = ctx.createLinearGradient(25, 0, 225, 0);
+  chaosGrad.addColorStop(0, '#e74c3c');
+  chaosGrad.addColorStop(0.5, '#f1c40f');
+  chaosGrad.addColorStop(1, '#9b59b6');
+  ctx.fillStyle = chaosGrad;
+  ctx.fillRect(25, 48, 200 * (player.chaosMeter / 100), 12);
+
+  // HUD Text
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`HP: ${Math.ceil(player.hp)} / ${player.maxHp} | Lv.${player.level}`, 30, 37);
+  ctx.fillText(`CHAOS METER ${player.isChaosMode ? '🔥 MAX 🔥' : ''}`, 30, 58);
+
+  // Coins & Stats Top Right
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(width - 180, 15, 165, 40);
+  ctx.fillStyle = '#ffcb2e';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(`🟡 Coins: ${player.coins}`, width - 170, 40);
+
+  // MINIMAP (BOTTOM RIGHT)
+  const mapSize = 100;
+  const mapX = width - mapSize - 15;
+  const mapY = height - mapSize - 15;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(mapX, mapY, mapSize, mapSize);
+  ctx.strokeStyle = '#fff';
+  ctx.strokeRect(mapX, mapY, mapSize, mapSize);
+
+  // Minimap Dots
+  let scaleX = mapSize / WORLD_WIDTH;
+  let scaleY = mapSize / WORLD_HEIGHT;
+
+  // Player dot
+  ctx.fillStyle = '#2ecc71';
+  ctx.fillRect(mapX + player.x * scaleX - 2, mapY + player.y * scaleY - 2, 4, 4);
+
+  // Enemies dots
+  ctx.fillStyle = '#e74c3c';
+  enemies.forEach(e => {
+    if (e.hp > 0) ctx.fillRect(mapX + e.x * scaleX - 1, mapY + e.y * scaleY - 1, 3, 3);
+  });
+}
+
+/* ==========================================================================
+   12. SHOP & INVENTORY UI GENERATION
+   ========================================================================== */
+function renderShopUI() {
+  document.getElementById('shopCoins').innerText = player.coins;
+  const grid = document.getElementById('shopItems');
+  grid.innerHTML = '';
+
+  WEAPONS.forEach((w, idx) => {
+    if (idx === 0) return;
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    card.innerHTML = `
+      <div class="item-title" style="color:${w.color}">${w.name}</div>
+      <div class="item-price">🟡 ${w.price} Coins</div>
+      <button class="btn" style="padding:4px 8px; font-size:12px;" onclick="buyWeapon(${idx})">Buy</button>
+    `;
+    grid.appendChild(card);
+  });
+
+  HATS.forEach(h => {
+    if (h.id === 'none') return;
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    card.innerHTML = `
+      <div class="item-title">${h.name}</div>
+      <div class="item-price">🟡 ${h.price} Coins</div>
+      <button class="btn" style="padding:4px 8px; font-size:12px;" onclick="buyHat('${h.id}')">Buy</button>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function buyWeapon(idx) {
+  const w = WEAPONS[idx];
+  if (player.coins >= w.price) {
+    player.coins -= w.price;
+    player.weaponIdx = idx;
+    AudioSys.playSfx('level');
+    addFloatingText(`Equipped ${w.name}!`, player.x, player.y - 30, "#2ecc71");
+    renderShopUI();
+  } else {
+    alert("Not enough coins!");
+  }
+}
+
+function buyHat(hatId) {
+  const h = HATS.find(x => x.id === hatId);
+  if (player.coins >= h.price) {
+    if (!player.inventoryHats.includes(hatId)) {
+      player.coins -= h.price;
+      player.inventoryHats.push(hatId);
+      player.equippedHat = hatId;
+      AudioSys.playSfx('level');
+      renderShopUI();
+    } else {
+      player.equippedHat = hatId;
+    }
+  } else {
+    alert("Not enough coins!");
+  }
+}
+
+function renderInventoryUI() {
+  const grid = document.getElementById('inventoryItems');
+  grid.innerHTML = '';
+
+  WEAPONS.forEach((w, idx) => {
+    const isEquipped = player.weaponIdx === idx;
+    const card = document.createElement('div');
+    card.className = `item-card ${isEquipped ? 'equipped' : ''}`;
+    card.innerHTML = `
+      <div class="item-title" style="color:${w.color}">${w.name}</div>
+      <div style="font-size:11px;">Dmg: ${w.dmg}</div>
+      <button class="btn" style="padding:4px 8px; font-size:12px;" onclick="equipWeapon(${idx})">${isEquipped ? 'Equipped' : 'Equip'}</button>
+    `;
+    grid.appendChild(card);
+  });
+
+  player.inventoryHats.forEach(hatId => {
+    const h = HATS.find(x => x.id === hatId);
+    const isEquipped = player.equippedHat === hatId;
+    const card = document.createElement('div');
+    card.className = `item-card ${isEquipped ? 'equipped' : ''}`;
+    card.innerHTML = `
+      <div class="item-title">${h.name}</div>
+      <button class="btn" style="padding:4px 8px; font-size:12px;" onclick="equipHat('${hatId}')">${isEquipped ? 'Wearing' : 'Wear'}</button>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function equipWeapon(idx) {
+  player.weaponIdx = idx;
+  renderInventoryUI();
+}
+
+function equipHat(hatId) {
+  player.equippedHat = hatId;
+  renderInventoryUI();
+}
+
+function renderQuestUI() {
+  const qList = document.getElementById('questList');
+  qList.innerHTML = '';
+  quests.forEach(q => {
+    const item = document.createElement('div');
+    item.style.background = 'rgba(255,255,255,0.05)';
+    item.style.padding = '8px';
+    item.style.borderRadius = '6px';
+    item.innerHTML = `
+      <div style="font-weight:bold; color:${q.completed ? '#2ecc71' : '#ffcb2e'}">${q.title} ${q.completed ? '✓' : ''}</div>
+      <div style="font-size:12px; color:#ccc;">Progress: ${q.progress} / ${q.goal} | Reward: 🟡 ${q.reward}</div>
+    `;
+    qList.appendChild(item);
+  });
+}
+
+/* ==========================================================================
+   13. MODALS & PAUSE CONTROLS
+   ========================================================================== */
+function openModal(id) {
+  if (id === 'shopModal') renderShopUI();
+  if (id === 'inventoryModal') renderInventoryUI();
+  if (id === 'questModal') renderQuestUI();
+  document.getElementById(id).classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
 
 function togglePause() {
-    if (gameState === STATE.PLAYING) {
-        setGameState(STATE.PAUSE);
-        showModal('screen-pause');
-    } else if (gameState === STATE.PAUSE) {
-        hideModal('screen-pause');
-        setGameState(STATE.PLAYING);
-    }
+  if (gameState === 'PLAYING') {
+    gameState = 'PAUSED';
+    openModal('pauseModal');
+  } else if (gameState === 'PAUSED') {
+    gameState = 'PLAYING';
+    closeModal('pauseModal');
+  }
 }
 
-// --- MAP & SCENE LOADING ---
-function loadMap(map, targetX = null, targetY = null) {
-    currentMap = map;
-    obstacles = [];
-    npcs = [];
-    enemies = [];
-    items = [];
-    doors = [];
-    bossEntity = null;
-
-    if (targetX !== null) player.x = targetX;
-    if (targetY !== null) player.y = targetY;
-
-    // Quest 3 trigger check
-    if (map === MAPS.DUNGEON && !quests[2].done) {
-        quests[2].done = true;
-    }
-
-    if (map === MAPS.VILLAGE) {
-        if (!targetX) { player.x = 280; player.y = 200; }
-        // Boundary walls
-        addWall(-10, -10, map.width + 20, 10);
-        addWall(-10, map.height, map.width + 20, 10);
-        addWall(-10, -10, 10, map.height + 20);
-        addWall(map.width, -10, 10, map.height + 20);
-
-        // Houses & Objects
-        addObstacle(40, 40, 80, 60, "PLAYER HOUSE");
-        addObstacle(160, 40, 90, 60, "SHOP");
-        addObstacle(450, 40, 100, 70, "DUNGEON ENTRANCE");
-        addObstacle(300, 250, 30, 30, "WELL");
-
-        // NPCs
-        npcs.push({ x: 100, y: 120, w: 12, h: 16, name: "OLD MAN", type: "OLD_MAN" });
-        npcs.push({ x: 200, y: 120, w: 12, h: 16, name: "SHOPKEEPER", type: "SHOPKEEPER" });
-        npcs.push({ x: 400, y: 200, w: 12, h: 16, name: "QUEST GUY", type: "QUEST_NPC" });
-        npcs.push({ x: 120, y: 300, w: 12, h: 12, name: "VILLAGE CHICKEN", type: "VILLAGE_CHICKEN", isEnemy: false });
-
-        // Exit to Forest (Right boundary)
-        doors.push({ x: map.width - 15, y: 180, w: 20, h: 60, targetMap: MAPS.FOREST, tx: 30, ty: 220 });
-        // Door to Dungeon
-        doors.push({ x: 490, y: 110, w: 20, h: 10, targetMap: MAPS.DUNGEON, tx: 290, ty: 350 });
-
-    } else if (map === MAPS.FOREST) {
-        if (!targetX) { player.x = 40; player.y = 220; }
-        // Wall bounds
-        addWall(-10, -10, map.width + 20, 10);
-        addWall(-10, map.height, map.width + 20, 10);
-        addWall(-10, -10, 10, map.height + 20);
-
-        // Forest Trees
-        for (let i = 0; i < 12; i++) {
-            addObstacle(100 + (i * 45) % 500, 50 + (i * 70) % 350, 24, 24, "TREE");
-        }
-        // Talking Rock
-        npcs.push({ x: 250, y: 380, w: 16, h: 16, name: "ROCK", type: "ROCK" });
-
-        // Enemies
-        enemies.push(createEnemy('CHICKEN', 200, 150));
-        enemies.push(createEnemy('CHICKEN', 400, 100));
-        enemies.push(createEnemy('POTATO', 300, 280));
-        enemies.push(createEnemy('SKELETON', 500, 200));
-
-        // Loose coins
-        items.push({ x: 150, y: 100, type: 'COIN', value: 2 });
-        items.push({ x: 450, y: 320, type: 'COIN', value: 3 });
-
-        // Exit back to Village
-        doors.push({ x: -10, y: 180, w: 20, h: 60, targetMap: MAPS.VILLAGE, tx: map.width - 30, ty: 200 });
-        // Secret path to Secret Room
-        doors.push({ x: 680, y: 450, w: 30, h: 30, targetMap: MAPS.SECRET, tx: 140, ty: 250 });
-
-    } else if (map === MAPS.SECRET) {
-        if (!targetX) { player.x = 140; player.y = 250; }
-        addWall(-10, -10, map.width + 20, 10);
-        addWall(-10, map.height, map.width + 20, 10);
-        addWall(-10, -10, 10, map.height + 20);
-        addWall(map.width, -10, 10, map.height + 20);
-
-        npcs.push({ x: 140, y: 80, w: 20, h: 16, name: "MYSTERIOUS CHEST", type: "SECRET_CHEST", opened: false });
-        doors.push({ x: 130, y: 285, w: 40, h: 20, targetMap: MAPS.FOREST, tx: 650, ty: 420 });
-
-    } else if (map === MAPS.DUNGEON) {
-        if (!targetX) { player.x = 290; player.y = 350; }
-        addWall(-10, -10, map.width + 20, 10);
-        addWall(-10, map.height, map.width + 20, 10);
-        addWall(-10, -10, 10, map.height + 20);
-        addWall(map.width, -10, 10, map.height + 20);
-
-        // Dungeon Walls forming rooms
-        addObstacle(0, 280, 220, 10);
-        addObstacle(360, 280, 240, 10);
-        addObstacle(200, 140, 10, 140);
-
-        // Dungeon Enemies
-        enemies.push(createEnemy('POTATO', 100, 320));
-        enemies.push(createEnemy('SKELETON', 100, 100));
-        enemies.push(createEnemy('CHICKEN', 450, 180));
-
-        // Boss Door trigger
-        doors.push({ x: 280, y: 0, w: 40, h: 15, targetMap: MAPS.BOSS, tx: 190, ty: 320 });
-        // Exit back to village
-        doors.push({ x: 280, y: 385, w: 40, h: 20, targetMap: MAPS.VILLAGE, tx: 490, ty: 140 });
-
-    } else if (map === MAPS.BOSS) {
-        if (!targetX) { player.x = 190; player.y = 320; }
-        addWall(-10, -10, map.width + 20, 10);
-        addWall(-10, map.height, map.width + 20, 10);
-        addWall(-10, -10, 10, map.height + 20);
-        addWall(map.width, -10, 10, map.height + 20);
-
-        // Spawn Boss
-        bossEntity = {
-            x: 180, y: 80, w: 32, h: 32,
-            name: "THE VILLAGE CHICKEN",
-            hp: 80, maxHp: 80,
-            speed: 1.1,
-            phase: 1,
-            attackTimer: 0,
-            state: 'idle',
-            telegraph: 0,
-            isBoss: true
-        };
-        enemies.push(bossEntity);
-    }
+function triggerVictory() {
+  gameState = 'ENDING';
+  openModal('endingModal');
 }
 
-function addWall(x, y, w, h) { obstacles.push({ x, y, w, h, type: "WALL" }); }
-function addObstacle(x, y, w, h, type) { obstacles.push({ x, y, w, h, type }); }
-
-function createEnemy(type, x, y) {
-    if (type === 'CHICKEN') {
-        return { x, y, w: 12, h: 12, hp: 4, maxHp: 4, speed: 1.6, type: 'CHICKEN', name: 'ANGRY CHICKEN', dmg: 1 };
-    } else if (type === 'POTATO') {
-        return { x, y, w: 16, h: 16, hp: 12, maxHp: 12, speed: 0.6, type: 'POTATO', name: 'WALKING POTATO', dmg: 2 };
-    } else if (type === 'SKELETON') {
-        return { x, y, w: 14, h: 18, hp: 6, maxHp: 6, speed: 1.2, type: 'SKELETON', name: 'SCARED SKELETON', dmg: 1, speakTimer: 0 };
-    }
+/* ==========================================================================
+   14. SAVE / LOAD SYSTEM (LOCALSTORAGE)
+   ========================================================================== */
+function saveGameData() {
+  const saveData = {
+    player: {
+      x: player.x,
+      y: player.y,
+      hp: player.hp,
+      maxHp: player.maxHp,
+      level: player.level,
+      xp: player.xp,
+      coins: player.coins,
+      weaponIdx: player.weaponIdx,
+      equippedHat: player.equippedHat,
+      inventoryHats: player.inventoryHats
+    },
+    quests: quests
+  };
+  localStorage.setItem('chaos_hero_save', JSON.stringify(saveData));
+  alert("Game Saved Successfully!");
 }
 
-// --- DIALOGUE SYSTEM ---
-function startDialogue(speaker, textArray, onComplete = null) {
-    dialogueState.queue = Array.isArray(textArray) ? [...textArray] : [textArray];
-    dialogueState.speaker = speaker;
-    dialogueState.onComplete = onComplete;
-    setGameState(STATE.DIALOGUE);
-    document.getElementById('dialogue-box').style.display = 'block';
-    nextDialogueSentence();
-}
-
-function nextDialogueSentence() {
-    if (dialogueState.queue.length === 0) {
-        document.getElementById('dialogue-box').style.display = 'none';
-        setGameState(STATE.PLAYING);
-        if (dialogueState.onComplete) dialogueState.onComplete();
-        return;
-    }
-    const nextItem = dialogueState.queue.shift();
-    if (typeof nextItem === 'object') {
-        dialogueState.speaker = nextItem.speaker;
-        dialogueState.fullText = nextItem.text;
-    } else {
-        dialogueState.fullText = nextItem;
-    }
-    dialogueState.currentText = "";
-    dialogueState.charIndex = 0;
-    document.getElementById('dialogue-speaker').innerText = dialogueState.speaker;
-    document.getElementById('dialogue-text').innerText = "";
-}
-
-function advanceDialogue() {
-    if (dialogueState.charIndex < dialogueState.fullText.length) {
-        dialogueState.currentText = dialogueState.fullText;
-        dialogueState.charIndex = dialogueState.fullText.length;
-        document.getElementById('dialogue-text').innerText = dialogueState.currentText;
-    } else {
-        nextDialogueSentence();
-    }
-}
-
-function updateDialogueTypewriter() {
-    if (gameState !== STATE.DIALOGUE) return;
-    if (dialogueState.charIndex < dialogueState.fullText.length) {
-        dialogueState.timer++;
-        if (dialogueState.timer % 2 === 0) {
-            dialogueState.currentText += dialogueState.fullText[dialogueState.charIndex];
-            dialogueState.charIndex++;
-            document.getElementById('dialogue-text').innerText = dialogueState.currentText;
-            AudioEngine.sfxBlip();
-        }
-    }
-}
-
-// --- INTERACTION HANDLING ---
-function handleInteract() {
-    // Check NPC interaction
-    for (let npc of npcs) {
-        if (getDist(player, npc) < 30) {
-            triggerNPCInteraction(npc);
-            return;
-        }
-    }
-
-    // Check Obstacle Interaction
-    for (let obs of obstacles) {
-        if (getDist(player, obs) < 35) {
-            if (obs.type === "WELL") {
-                player.wellCount++;
-                if (player.wellCount === 1) startDialogue("WELL", "It's just a well.");
-                else if (player.wellCount === 2) startDialogue("WELL", "I said it's just a well.");
-                else startDialogue("WELL", "STOP.");
-                return;
-            }
-        }
-    }
-}
-
-function triggerNPCInteraction(npc) {
-    if (npc.type === "OLD MAN") {
-        startDialogue("OLD MAN", [
-            "Hero! Save our village!",
-            { speaker: "PLAYER", text: "What do I get?" },
-            { speaker: "OLD MAN", text: "Five coins." },
-            { speaker: "PLAYER", text: "Good luck, old man." }
-        ]);
-    } else if (npc.type === "SHOPKEEPER") {
-        openShop();
-    } else if (npc.type === "QUEST_NPC") {
-        startDialogue("QUEST GUY", "Check your Quest Log in the Pause Menu to earn shiny useless rewards!");
-    } else if (npc.type === "VILLAGE_CHICKEN") {
-        startDialogue("CHICKEN", "Buk buk... (It looks at you with contempt)");
-    } else if (npc.type === "ROCK") {
-        startDialogue("ROCK", "...");
-    } else if (npc.type === "SECRET_CHEST") {
-        if (!npc.opened) {
-            npc.opened = true;
-            player.weapon = WEAPONS.SECRET;
-            startDialogue("SECRET CHEST", [
-                "YOU FOUND THE SECRET SPOON!",
-                { speaker: "GAME", text: "Why does this spoon exist?" }
-            ]);
-        } else {
-            startDialogue("SECRET CHEST", "The chest is empty. It smells like old soup.");
-        }
-    }
-}
-
-// --- SHOP SYSTEM ---
-function openShop() {
-    setGameState(STATE.SHOP);
-    const shopList = document.getElementById('shop-list');
-    shopList.innerHTML = '';
-
-    const itemsForSale = [
-        { name: "HEALTH POTION", cost: 5, action: () => buyPotion() },
-        { name: WEAPONS.STICK.name, cost: WEAPONS.STICK.cost, weapon: WEAPONS.STICK },
-        { name: WEAPONS.SWORD.name, cost: WEAPONS.SWORD.cost, weapon: WEAPONS.SWORD },
-        { name: WEAPONS.BIG_SPOON.name, cost: WEAPONS.BIG_SPOON.cost, weapon: WEAPONS.BIG_SPOON },
-        { name: WEAPONS.LEGENDARY.name, cost: WEAPONS.LEGENDARY.cost, weapon: WEAPONS.LEGENDARY }
-    ];
-
-    itemsForSale.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'shop-item';
-        div.innerHTML = `<span>${item.name}</span> <span>${item.cost} Coins</span>`;
-        const btn = document.createElement('button');
-        btn.innerText = "BUY";
-        btn.onclick = () => {
-            if (player.coins >= item.cost) {
-                player.coins -= item.cost;
-                AudioEngine.sfxCoin();
-                if (item.action) item.action();
-                else if (item.weapon) player.weapon = item.weapon;
-                openShop(); // Refresh UI
-            } else {
-                alert("You are too poor!");
-            }
-        };
-        div.appendChild(btn);
-        shopList.appendChild(div);
-    });
-
-    const quotes = ["Everything is overpriced.", "Don't ask where I got the sword.", "Please buy something."];
-    document.getElementById('shop-keeper-dialogue').innerText = `"${quotes[Math.floor(Math.random() * quotes.length)]}"`;
-    showModal('screen-shop');
-}
-
-function buyPotion() {
-    player.hp = Math.min(player.maxHp, player.hp + 5);
-}
-
-// --- COMBAT & ATTACK ---
-function handleAttack() {
-    if (player.isAttacking) return;
-    player.isAttacking = true;
-    player.attackTimer = 10;
-    AudioEngine.sfxAttack();
-
-    // Hitbox calculation based on facing
-    let atkBox = { x: player.x, y: player.y, w: player.weapon.range, h: player.weapon.range };
-    if (player.facing === 'left') atkBox.x -= player.weapon.range;
-    if (player.facing === 'right') atkBox.x += player.w;
-    if (player.facing === 'up') atkBox.y -= player.weapon.range;
-    if (player.facing === 'down') atkBox.y += player.h;
-
-    // Check hit on enemies
-    enemies.forEach(enemy => {
-        if (checkRectOverlap(atkBox, enemy)) {
-            damageEnemy(enemy, player.weapon.dmg);
-        }
-    });
-
-    // Check hit on Village Chicken NPC
-    npcs.forEach(npc => {
-        if (npc.type === "VILLAGE_CHICKEN" && checkRectOverlap(atkBox, npc)) {
-            // Turn NPC into aggressive enemy!
-            npcs = npcs.filter(n => n !== npc);
-            const angryVillageChicken = {
-                x: npc.x, y: npc.y, w: 16, h: 16, hp: 20, maxHp: 20,
-                speed: 2.2, type: 'CHICKEN', name: 'VILLAGE CHICKEN', dmg: 2
-            };
-            enemies.push(angryVillageChicken);
-            spawnParticles(npc.x, npc.y, 10);
-            startDialogue("VILLAGE CHICKEN", "YOU HAVE AWOKEN THE DEMON!");
-        }
-    });
-}
-
-function damageEnemy(enemy, dmg) {
-    enemy.hp -= dmg;
-    AudioEngine.sfxHit();
-    screenShake = 6;
-    spawnParticles(enemy.x, enemy.y, 6);
-    damageNumbers.push({ x: enemy.x, y: enemy.y - 10, val: dmg, timer: 20 });
-
-// Knockback
-    if (player.facing === 'left') enemy.x -= 12;
-    if (player.facing === 'right') enemy.x += 12;
-    if (player.facing === 'up') enemy.y -= 12;
-    if (player.facing === 'down') enemy.y += 12;
-
-    if (enemy.hp <= 0) {
-        // Enemy Defeated
-        if (enemy.name === 'ANGRY CHICKEN') {
-            quests[1].count = (quests[1].count || 0) + 1;
-            if (quests[1].count >= quests[1].target && !quests[1].done) {
-                quests[1].done = true;
-                player.weapon = WEAPONS.STICK;
-            }
-        }
-
-        if (enemy.name === 'VILLAGE CHICKEN' && !enemy.isBoss) {
-            AudioEngine.sfxVictory();
-            startDialogue("SYSTEM", "You have defeated the strongest creature in the village.");
-        }
-
-        if (enemy.isBoss) {
-            if (enemy.phase === 1) {
-                enemy.phase = 2;
-                enemy.hp = 100;
-                enemy.maxHp = 100;
-                enemy.name = "THE ABSOLUTE CHICKEN";
-                enemy.speed = 2.5;
-                startDialogue("BOSS", ["BUK BUK!", { speaker: "PLAYER", text: "Bro what?" }]);
-                return;
-            } else {
-                // Defeated Boss
-                setGameState(STATE.VICTORY);
-                showModal('screen-victory');
-                AudioEngine.sfxVictory();
-                return;
-            }
-        }
-
-        // Drop coins
-        items.push({ x: enemy.x, y: enemy.y, type: 'COIN', value: Math.floor(Math.random() * 3) + 1 });
-        enemies = enemies.filter(e => e !== enemy);
-    }
-}
-
-function handleDash() {
-    if (player.isDashing || player.stamina < 2) return;
-    player.isDashing = true;
-    player.dashTimer = 8;
-    player.stamina -= 2;
-    AudioEngine.sfxDash();
-}
-
-// --- UPDATE LOOP ---
-function update() {
-    if (gameState !== STATE.PLAYING && gameState !== STATE.DIALOGUE) return;
-
-    updateDialogueTypewriter();
-
-    if (gameState === STATE.PLAYING) {
-        updatePlayer();
-        updateEnemies();
-        updateItems();
-        updateDoors();
-        updateParticles();
-
-        // Random Funny Events Trigger (Very rare)
-        if (Math.random() < 0.0003) {
-            triggerRandomEvent();
-        }
-    }
-}
-
-function updatePlayer() {
-    let dx = 0;
-    let dy = 0;
-
-    if (keys['w'] || keys['arrowup'] || touchInput.up) { dy -= 1; player.facing = 'up'; }
-    if (keys['s'] || keys['arrowdown'] || touchInput.down) { dy += 1; player.facing = 'down'; }
-    if (keys['a'] || keys['arrowleft'] || touchInput.left) { dx -= 1; player.facing = 'left'; }
-    if (keys['d'] || keys['arrowright'] || touchInput.right) { dx += 1; player.facing = 'right'; }
-
-    // Normalize diagonal speed
-    if (dx !== 0 && dy !== 0) {
-        dx *= 0.707;
-        dy *= 0.707;
-    }
-
-    let speed = player.speed;
-    if (player.isDashing) {
-        speed *= 2.5;
-        player.dashTimer--;
-        if (player.dashTimer <= 0) player.isDashing = false;
-    }
-
-    // Move & Collision
-    let newX = player.x + dx * speed;
-    let newY = player.y + dy * speed;
-
-    if (!checkObstacleCollision(newX, player.y, player.w, player.h)) player.x = newX;
-    if (!checkObstacleCollision(player.x, newY, player.w, player.h)) player.y = newY;
-
-    // Stamina recovery
-    if (!player.isDashing && player.stamina < player.maxStamina && Math.random() < 0.03) {
-        player.stamina++;
-    }
-
-    // Timers
-    if (player.isAttacking) {
-        player.attackTimer--;
-        if (player.attackTimer <= 0) player.isAttacking = false;
-    }
-    if (player.invulnTimer > 0) player.invulnTimer--;
-
-    // Quest 1 check
-    if (player.coins >= 10 && !quests[0].done) {
-        quests[0].done = true;
-        player.coins += 5;
-    }
-
-    // Update HUD
-    document.getElementById('hud-hp').innerText = '█'.repeat(Math.max(0, player.hp)) + '░'.repeat(Math.max(0, player.maxHp - player.hp));
-    document.getElementById('hud-sta').innerText = '█'.repeat(Math.max(0, player.stamina)) + '░'.repeat(Math.max(0, player.maxStamina - player.stamina));
-    document.getElementById('hud-coins').innerText = player.coins;
-    document.getElementById('hud-wpn').innerText = player.weapon.name;
-}
-
-function updateEnemies() {
-    enemies.forEach(enemy => {
-        // Boss Behavior
-        if (enemy.isBoss) {
-            updateBoss(enemy);
-            return;
-        }
-
-        // Skeleton Behavior (Runs away)
-        if (enemy.type === 'SKELETON') {
-            let dist = getDist(enemy, player);
-            if (dist < 80) {
-                // Run opposite direction
-                let angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
-                enemy.x += Math.cos(angle) * enemy.speed;
-                enemy.y += Math.sin(angle) * enemy.speed;
-
-                enemy.speakTimer = (enemy.speakTimer || 0) + 1;
-                if (enemy.speakTimer % 120 === 0) {
-                    damageNumbers.push({ x: enemy.x - 20, y: enemy.y - 15, val: "AAAAAA!", timer: 30, textOnly: true });
-                }
-            }
-            return;
-        }
-
-        // Standard Chasing Enemy
-        let dist = getDist(enemy, player);
-        if (dist < 150) {
-            let angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
-            let nextX = enemy.x + Math.cos(angle) * enemy.speed;
-            let nextY = enemy.y + Math.sin(angle) * enemy.speed;
-
-            if (!checkObstacleCollision(nextX, enemy.y, enemy.w, enemy.h)) enemy.x = nextX;
-            if (!checkObstacleCollision(enemy.x, nextY, enemy.w, enemy.h)) enemy.y = nextY;
-        }
-
-        // Hit Player
-        if (checkRectOverlap(enemy, player) && player.invulnTimer <= 0) {
-            player.hp -= enemy.dmg || 1;
-            player.invulnTimer = 30;
-            screenShake = 8;
-            AudioEngine.sfxHit();
-            if (player.hp <= 0) {
-                setGameState(STATE.GAMEOVER);
-                showModal('screen-gameover');
-            }
-        }
-    });
-}
-
-function updateBoss(boss) {
-    boss.attackTimer++;
-    let dist = getDist(boss, player);
-
-    if (boss.attackTimer > 100) {
-        boss.attackTimer = 0;
-        boss.telegraph = 30; // Telegraph attack warning
-        AudioEngine.sfxScream();
-    }
-
-    if (boss.telegraph > 0) {
-        boss.telegraph--;
-        if (boss.telegraph === 0) {
-            // Charge / Attack Player
-            let angle = Math.atan2(player.y - boss.y, player.x - boss.x);
-            boss.x += Math.cos(angle) * 60;
-            boss.y += Math.sin(angle) * 60;
-            spawnParticles(boss.x, boss.y, 15);
-        }
-    } else {
-        // Normal Move
-        if (dist > 30) {
-            let angle = Math.atan2(player.y - boss.y, player.x - boss.x);
-            boss.x += Math.cos(angle) * boss.speed;
-            boss.y += Math.sin(angle) * boss.speed;
-        }
-    }
-
-    // Boss hit player
-    if (checkRectOverlap(boss, player) && player.invulnTimer <= 0) {
-        player.hp -= (boss.phase === 1 ? 2 : 4);
-        player.invulnTimer = 30;
-        screenShake = 12;
-        AudioEngine.sfxHit();
-        if (player.hp <= 0) {
-            setGameState(STATE.GAMEOVER);
-            showModal('screen-gameover');
-        }
-    }
-}
-
-function updateItems() {
-    items.forEach((item, index) => {
-        if (checkRectOverlap(player, { x: item.x, y: item.y, w: 10, h: 10 })) {
-            if (item.type === 'COIN') {
-                player.coins += item.value;
-                AudioEngine.sfxCoin();
-            }
-            items.splice(index, 1);
-        }
-    });
-}
-
-function updateDoors() {
-    doors.forEach(door => {
-        if (checkRectOverlap(player, door)) {
-            loadMap(door.targetMap, door.tx, door.ty);
-        }
-    });
-}
-
-function triggerRandomEvent() {
-    const banana = document.getElementById('banana-overlay');
-    banana.style.display = 'block';
-    screenShake = 10;
-    AudioEngine.sfxHit();
-    setTimeout(() => { banana.style.display = 'none'; }, 1500);
-}
-
-// --- PHYSICS & COLLISION HELPERS ---
-function checkObstacleCollision(x, y, w, h) {
-    for (let obs of obstacles) {
-        if (checkRectOverlap({ x, y, w, h }, obs)) return true;
-    }
-    return false;
-}
-
-function checkRectOverlap(r1, r2) {
-    return !(r1.x + r1.w < r2.x ||
-             r1.x > r2.x + r2.w ||
-             r1.y + r1.h < r2.y ||
-             r1.y > r2.y + r2.h);
-}
-
-function getDist(a, b) {
-    return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-function spawnParticles(x, y, count) {
-    for (let i = 0; i < count; i++) {
-        particles.push({
-            x, y,
-            vx: (Math.random() - 0.5) * 4,
-            vy: (Math.random() - 0.5) * 4,
-            life: 15
+function loadGameData() {
+  const raw = localStorage.getItem('chaos_hero_save');
+  if (raw) {
+    try {
+      const data = JSON.parse(raw);
+      Object.assign(player, data.player);
+      if (data.quests) {
+        data.quests.forEach(sq => {
+          let q = quests.find(x => x.id === sq.id);
+          if (q) Object.assign(q, sq);
         });
-    }
+      }
+    } catch(e) {}
+  }
 }
 
-function updateParticles() {
-    particles.forEach((p, i) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life--;
-        if (p.life <= 0) particles.splice(i, 1);
-    });
-
-    damageNumbers.forEach((d, i) => {
-        d.y -= 0.5;
-        d.timer--;
-        if (d.timer <= 0) damageNumbers.splice(i, 1);
-    });
+function resetGameData() {
+  if (confirm("Are you sure you want to reset all game progress?")) {
+    localStorage.removeItem('chaos_hero_save');
+    location.reload();
+  }
 }
 
-// --- RENDER ENGINE ---
-function draw() {
-    // Clear canvas
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-
-    // Camera follow player with bounds
-    let camX = Math.max(0, Math.min(player.x - canvas.width / 2, currentMap.width - canvas.width));
-    let camY = Math.max(0, Math.min(player.y - canvas.height / 2, currentMap.height - canvas.height));
-
-    // Screen shake offset
-    if (screenShake > 0) {
-        camX += (Math.random() - 0.5) * screenShake;
-        camY += (Math.random() - 0.5) * screenShake;
-        screenShake *= 0.85;
-        if (screenShake < 0.5) screenShake = 0;
-    }
-
-    ctx.translate(-Math.floor(camX), -Math.floor(camY));
-
-    // Draw Obstacles & Buildings
-    ctx.fillStyle = "#000";
-    obstacles.forEach(obs => {
-        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-        if (obs.type !== "WALL") {
-            ctx.fillStyle = "#fff";
-            ctx.font = "8px monospace";
-            ctx.fillText(obs.type, obs.x + 2, obs.y + 10);
-            ctx.fillStyle = "#000";
-        }
-    });
-
-    // Draw Doors / Map Transitions
-    ctx.strokeStyle = "#000";
-    doors.forEach(door => {
-        ctx.strokeRect(door.x, door.y, door.w, door.h);
-    });
-
-    // Draw Items
-    items.forEach(item => {
-        if (item.type === 'COIN') {
-            ctx.fillStyle = "#000";
-            ctx.beginPath();
-            ctx.arc(item.x + 4, item.y + 4, 4, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    });
-
-    // Draw NPCs
-    npcs.forEach(npc => {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(npc.x, npc.y, npc.w, npc.h);
-        ctx.font = "8px monospace";
-        ctx.fillText(npc.name, npc.x - 5, npc.y - 4);
-    });
-
-    // Draw Enemies
-    enemies.forEach(enemy => {
-        ctx.fillStyle = "#000";
-        if (enemy.isBoss && enemy.telegraph > 0) {
-            // Flash red/black telegraphing
-            if (Math.floor(Date.now() / 100) % 2 === 0) ctx.fillStyle = "#fff";
-        }
-        ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
-
-        // Enemy Health Bar
-        if (enemy.hp < enemy.maxHp) {
-            ctx.fillStyle = "#000";
-            ctx.fillRect(enemy.x, enemy.y - 6, enemy.w, 3);
-            ctx.fillStyle = "#fff";
-            ctx.fillRect(enemy.x + 1, enemy.y - 5, (enemy.w - 2) * (enemy.hp / enemy.maxHp), 1);
-        }
-    });
-
-    // Draw Player
-    if (player.invulnTimer % 4 < 2) {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(player.x, player.y, player.w, player.h);
-
-        // Player Eyes
-        ctx.fillStyle = "#fff";
-        if (player.facing === 'down') {
-            ctx.fillRect(player.x + 2, player.y + 4, 2, 2);
-            ctx.fillRect(player.x + 8, player.y + 4, 2, 2);
-        } else if (player.facing === 'left') {
-            ctx.fillRect(player.x + 2, player.y + 4, 2, 2);
-        } else if (player.facing === 'right') {
-            ctx.fillRect(player.x + 8, player.y + 4, 2, 2);
-        }
-    }
-
-    // Draw Player Weapon Swing
-    if (player.isAttacking) {
-        ctx.strokeStyle = "#000";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        if (player.facing === 'right') ctx.arc(player.x + player.w, player.y + 8, 15, -Math.PI/4, Math.PI/4);
-        if (player.facing === 'left') ctx.arc(player.x, player.y + 8, 15, 3*Math.PI/4, 5*Math.PI/4);
-        if (player.facing === 'up') ctx.arc(player.x + 6, player.y, 15, 5*Math.PI/4, 7*Math.PI/4);
-        if (player.facing === 'down') ctx.arc(player.x + 6, player.y + player.h, 15, Math.PI/4, 3*Math.PI/4);
-        ctx.stroke();
-    }
-
-    // Draw Particles
-    ctx.fillStyle = "#000";
-    particles.forEach(p => {
-        ctx.fillRect(p.x, p.y, 2, 2);
-    });
-
-    // Draw Floating Damage Text
-    damageNumbers.forEach(d => {
-        ctx.font = "bold 10px monospace";
-        ctx.fillStyle = "#000";
-        ctx.fillText(d.textOnly ? d.val : `-${d.val}`, d.x, d.y);
-    });
-
-    ctx.restore();
-}
-
-// --- GAME LOOP ---
+/* ==========================================================================
+   15. GAME LOOP
+   ========================================================================== */
 function gameLoop() {
-    update();
-    draw();
-    requestAnimationFrame(gameLoop);
+  update();
+  render();
+  requestAnimationFrame(gameLoop);
 }
 
-// --- SAVE / LOAD SYSTEM ---
-function saveGame() {
-    const saveData = {
-        coins: player.coins,
-        weapon: player.weapon,
-        hp: player.hp,
-        level: player.level,
-        quests: quests,
-        currentMapName: currentMap.name
-    };
-    localStorage.setItem('worst_hero_save', JSON.stringify(saveData));
-}
+// START BUTTON LISTENER
+document.getElementById('btnStartGame').addEventListener('click', () => {
+  AudioSys.init();
+  closeModal('startModal');
+  loadGameData();
+  gameState = 'PLAYING';
+});
 
-function loadGame() {
-    const data = localStorage.getItem('worst_hero_save');
-    if (!data) return false;
-    const saveData = JSON.parse(data);
-    player.coins = saveData.coins;
-    player.weapon = saveData.weapon;
-    player.hp = saveData.hp;
-    player.level = saveData.level;
-    if (saveData.quests) {
-        saveData.quests.forEach((q, i) => { if (quests[i]) Object.assign(quests[i], q); });
-    }
-    loadMap(MAPS[saveData.currentMapName] || MAPS.VILLAGE);
-    return true;
-}
+document.getElementById('btnHowToPlay').addEventListener('click', () => {
+  openModal('howToPlayModal');
+});
 
-function resetSave() {
-    localStorage.removeItem('worst_hero_save');
-}
-
-function renderQuests() {
-    const list = document.getElementById('quest-list');
-    list.innerHTML = '';
-    quests.forEach(q => {
-        const div = document.createElement('div');
-        div.style.marginBottom = "8px";
-        div.innerHTML = `[${q.done ? '✓' : ' '}] <strong>Quest ${q.id}:</strong> ${q.desc} <br><small>Reward: ${q.reward}</small>`;
-        list.appendChild(div);
-    });
-}
-
-// Start Game Engine
-window.onload = init;
+// START LOOP
+requestAnimationFrame(gameLoop);
 </script>
 </body>
-</html>    
+</html>          
